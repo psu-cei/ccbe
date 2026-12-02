@@ -279,13 +279,6 @@ function applyPaletteToHtml(html) {
   return html;
 }
 
-function wrapContentInsertSpacing(html) {
-  if (!html) return html;
-  return `<p>&nbsp;</p>
-${html}
-<p>&nbsp;</p>`;
-}
-
 function makePreview(type) {
   const preview = document.createElement('span');
   preview.className = `preview ${type || 'full'}`;
@@ -375,8 +368,7 @@ a[class^=icon-]:before {
 <div style="padding:20px 50px 30px; margin:50px 0; background:${color}; color:${textColor}; font-size:130%; overflow:auto;">
   <h3>For Example</h3>
   <p>A review is conducted to assure that the design input requirements are adequate before they are converted into the design specifications. Another is used to assure that the product design is adequate before prototypes are produced for simulated use testing and clinical evaluation. Another, a validation review, is conducted prior to the transfer of the design to production. Generally, they are used to provide assurance that an activity or phase has been completed in an acceptable manner and that the next activity or phase can begin.&nbsp; This is also referred to as a <strong>Stage-Gate Process</strong>, where after each stage of a process, a review is held as a gate that must be passed through before beginning the next stage.</p>
-</div>
-<p>&nbsp;</p>`;
+</div>`;
 }
 
 function closeCalloutPickers() {
@@ -415,7 +407,7 @@ function showCalloutPicker(button) {
     if (!selected) return;
 
     closeCalloutPickers();
-    pasteCustomHtml(wrapContentInsertSpacing(buildCalloutBoxHtml(selected)), `${selected.name} callout box pasted into the Canvas editor.`);
+    pasteCustomHtml(buildCalloutBoxHtml(selected), `${selected.name} callout box pasted into the Canvas editor.`);
   });
 
   picker.appendChild(label);
@@ -1375,8 +1367,7 @@ function buildInteractiveHtml(type, count, items) {
     return `<h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Accordion</h2>
 <div style="color:#2d3b45; line-height:1.55;">
 ${rows}
-</div>
-<p>&nbsp;</p>`;
+</div>`;
   }
 
   if (type === 'faq') {
@@ -1388,8 +1379,7 @@ ${rows}
     return `<h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Frequently Asked Questions</h2>
 <div style="color:#2d3b45; line-height:1.55;">
 ${rows}
-</div>
-<p>&nbsp;</p>`;
+</div>`;
   }
 
   if (type === 'qa') {
@@ -1401,8 +1391,7 @@ ${rows}
     return `<h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Question and Answer</h2>
 <div style="color:#2d3b45; line-height:1.55;">
 ${rows}
-</div>
-<p>&nbsp;</p>`;
+</div>`;
   }
 
   const rows = Array.from({ length: total }, (_, i) => `
@@ -1418,8 +1407,7 @@ ${rows}
   return `<h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Knowledge Check</h2>
 <div style="color:#2d3b45; line-height:1.55;">
 ${rows}
-</div>
-<p>&nbsp;</p>`;
+</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1487,8 +1475,7 @@ ${Array.from({ length: columns }, (_, c) => `      <th scope="col" style="${colu
 ${head}  <tbody>
 ${body}
   </tbody>
-</table>
-<p>&nbsp;</p>`;
+</table>`;
 }
 
 // Renders per-item title/content fields for the selected builder element,
@@ -1552,7 +1539,7 @@ function setupInteractiveBuilder() {
 
   insertBuiltInteractive.addEventListener('click', () => {
     const html = applyPaletteToHtml(buildInteractiveHtml(builderType ? builderType.value : 'accordion', builderCount ? builderCount.value : 3));
-    pasteCustomHtml(wrapContentInsertSpacing(html), 'Built interactive pasted into the Canvas editor.');
+    pasteCustomHtml(html, 'Built interactive pasted into the Canvas editor.');
   });
 }
 
@@ -1931,7 +1918,7 @@ function setupLayoutOptions() {
 
       recordRecentInsert('layouts', { key: selectedLayoutKey, label: item ? item.title : selectedLayoutKey });
 
-      await pasteCustomHtml(wrapContentInsertSpacing(html), `${item ? item.title : 'Layout'} pasted into the Canvas editor.`);
+      await pasteCustomHtml(html, `${item ? item.title : 'Layout'} pasted into the Canvas editor.`);
       closeLayoutOptions();
     });
   }
@@ -2189,12 +2176,9 @@ async function buildSelectedElementHtml() {
     const color = selectedElementColor || '#001E44';
     const embedHtml = conceptCheckerEmbed ? conceptCheckerEmbed.value.trim() : '';
 
-    return `<p>&nbsp;</p>
-<hr style="height: 8px; color: ${color}; background-color: ${color}; margin: 40px 0px; border: medium none currentcolor;" />
+    return `<hr style="height: 8px; color: ${color}; background-color: ${color}; margin: 40px 0px; border: medium none currentcolor;" />
 <h2 style="text-align: right;"><i class="icon-check"></i>&nbsp;Concept Checkpoint</h2>
-<p style="text-align: center;">${embedHtml}</p>
-<p>&nbsp;</p>
-<p>&nbsp;</p>`;
+<p style="text-align: center;">${embedHtml}</p>`;
   }
 
   if (selectedElementKey === 'videoTranscript' || selectedElementKey === 'podcastTranscript') {
@@ -2279,8 +2263,7 @@ ${buildDetailsParagraphs(contentText, 'Add text or media...')}
     return `<div class="cei-callout-box" style="${calloutBorders} background:${calloutBackground}; border-radius: 8px; padding:${padding}; margin:20px 0; line-height:1.55;">
   <h2 style="display:inline-block; vertical-align:middle; margin:0 0 10px; color:${calloutTextColor};">${escapeHtmlText(calloutTitle)}</h2>
   <p style="margin:0; color:${calloutBodyColor};">${escapeHtmlText(calloutBody)}</p>
-</div>
-<p>&nbsp;</p>`;
+</div>`;
   }
 
   if (selectedElementKey === 'dataTable') {
@@ -2339,7 +2322,7 @@ function setupElementOptionsPanel() {
       if (!html) return;
       const item = window.PSU_CANVAS_ITEMS.find((entry) => entry.key === selectedElementKey);
       recordRecentInsert('elements', { key: selectedElementKey, label: item ? item.title : selectedElementKey });
-      await pasteCustomHtml(wrapContentInsertSpacing(html), 'Element pasted into the Canvas editor.');
+      await pasteCustomHtml(html, 'Element pasted into the Canvas editor.');
       closeElementOptions();
     });
   }
@@ -2451,8 +2434,7 @@ async function pasteLayout(layoutKey, options = {}) {
     return;
   }
 
-  const shouldWrapContent = item && (item.panel === 'layouts' || item.panel === 'interactive');
-  await pasteCustomHtml(shouldWrapContent ? wrapContentInsertSpacing(html) : html, `${item ? item.title : 'Content'} pasted into the Canvas editor.`);
+  await pasteCustomHtml(html, `${item ? item.title : 'Content'} pasted into the Canvas editor.`);
 }
 
 
@@ -2589,7 +2571,7 @@ function renderLayoutRecommendations(description) {
     card.addEventListener('click', () => {
       if (item.key === 'calloutBox') {
         const fallback = calloutOptions.find((option) => option.name === 'Beaver Blue') || calloutOptions[0];
-        pasteCustomHtml(wrapContentInsertSpacing(buildCalloutBoxHtml(fallback)), `${fallback.name} callout box pasted into the Canvas editor.`);
+        pasteCustomHtml(buildCalloutBoxHtml(fallback), `${fallback.name} callout box pasted into the Canvas editor.`);
         return;
       }
 

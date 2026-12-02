@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // My Stuff panel (popup). Depends on my-stuff-store.js and popup.js globals:
-// setStatus, pasteCustomHtml, wrapContentInsertSpacing.
+// setStatus and pasteCustomHtml.
 // ---------------------------------------------------------------------------
 (function () {
   const store = window.CCBEMyStuff;
@@ -394,8 +394,7 @@
   async function handleInsert() {
     const item = selectedItem();
     if (!item) return;
-    const html = typeof wrapContentInsertSpacing === 'function' ? wrapContentInsertSpacing(item.html) : item.html;
-    await pasteCustomHtml(html, `${item.title} pasted into the Canvas editor.`);
+    await pasteCustomHtml(item.html, `${item.title} pasted into the Canvas editor.`);
   }
 
   async function handleCopy() {

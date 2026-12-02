@@ -7,11 +7,11 @@ window.PSU_CANVAS_ITEMS = [
     </div>
     <div style="width: 100%; margin: 0 auto; padding: 0;">
         <div style="background: #ffffff; border-radius: 8px; padding: 28px 32px 30px; margin: 0px 0px 30px; overflow: hidden; border: 1px solid #e1e6eb;">
-            <h2 style="margin-top: 0; color: #001e44;">About This Course</h2>
+            <h3 style="margin-top: 0; color: #001e44;">About This Course</h3>
             <p style="margin-bottom: 0;">This section is an opportunity to introduce students to the course and help set expectations for the learning experience ahead.</p>
         </div>
         <div style="background: #ffffff; border-radius: 8px; padding: 28px 32px 30px; margin: 0px 0px 30px; overflow: hidden; border: 1px solid #e1e6eb;">
-            <h2 style="margin-top: 0; color: #001e44;">Course Overview</h2>
+            <h3 style="margin-top: 0; color: #001e44;">Course Overview</h3>
             <ul style="list-style-type: square; color: #96bee6; padding-left: 1.5em; margin: 0; line-height: 1.6;">
                 <li style="padding-left: .25em;"><span style="color: #222222;">A brief description of what the course is about.</span></li>
                 <li style="padding-left: .25em;"><span style="color: #222222;">Why the subject matter is important or relevant.</span></li>
@@ -21,7 +21,7 @@ window.PSU_CANVAS_ITEMS = [
         </div>
         <div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 24px; margin: 0 0 30px;">
             <div style="background: #ffffff; border-radius: 8px; padding: 28px 32px 30px; margin: 0px; overflow: hidden; flex: 1 1 420px; min-width: 0px; border: 1px solid #e1e6eb;">
-                <h2 style="margin-top: 0; color: #001e44;">Learning Objectives</h2>
+                <h3 style="margin-top: 0; color: #001e44;">Learning Objectives</h3>
                 <ul style="list-style-type: square; color: #96bee6; padding-left: 1.5em; margin: 0; line-height: 1.6;">
                     <li style="padding-left: .25em;"><span style="color: #222222;">Understanding important concepts and theories.</span></li>
                     <li style="padding-left: .25em;"><span style="color: #222222;">Applying course material to practical situations.</span></li>
@@ -30,7 +30,7 @@ window.PSU_CANVAS_ITEMS = [
                 </ul>
             </div>
             <div style="background: #ffffff; border-radius: 8px; padding: 28px 32px 30px; margin: 0px; overflow: hidden; flex: 1 1 420px; min-width: 0px; border: 1px solid #e1e6eb;">
-                <h2 style="margin-top: 0; color: #001e44;">How to Succeed in This Course</h2>
+                <h3 style="margin-top: 0; color: #001e44;">How to Succeed in This Course</h3>
                 <ul style="list-style-type: square; color: #96bee6; padding-left: 1.5em; margin: 0; line-height: 1.6;">
                     <li style="padding-left: .25em;"><span style="color: #222222;">Engage actively with course materials.</span></li>
                     <li style="padding-left: .25em;"><span style="color: #222222;">Stay organized and manage deadlines.</span></li>
@@ -40,12 +40,11 @@ window.PSU_CANVAS_ITEMS = [
             </div>
         </div>
         <div style="background: #ffffff; border-radius: 8px; padding: 28px 32px 30px; margin: 0px 0px 30px; overflow: hidden; border: 1px solid #e1e6eb;">
-            <h2 style="margin-top: 0; color: #001e44;">Instructor Support</h2>
+            <h3 style="margin-top: 0; color: #001e44;">Instructor Support</h3>
             <p style="margin-bottom: 0;">Include communication methods, response times, office hours, and support information.</p>
         </div>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
   { panel: 'layouts', layoutGroup: 'full-pages', key: 'moduleIntroductionNew', title: 'Module Introduction', desc: 'Module overview, objectives, to-do list, and assignments', preview: 'hero', html: `<p style="margin-bottom: 30px;">In the previous module, you explored foundational concepts and developed a basic understanding of the topics introduced in this course. Building on that knowledge, this module expands your understanding by introducing new ideas, tools, and applications that will help you connect theory to practice. Throughout this module, you will engage with readings, multimedia content, and learning activities designed to reinforce key concepts and encourage critical thinking. By the end of this module, you should feel more confident applying what you have learned and be prepared for the assignments and assessments that follow. Take time to review each resource carefully, participate in the learning activities, and reach out to your instructor if you have any questions along the way.</p>
 <div style="background: #ffffff; border-radius: 8px; padding: 28px 32px 30px; margin: 0px 0px 30px; overflow: hidden; border: 1px solid #e1e6eb;">
@@ -85,8 +84,7 @@ window.PSU_CANVAS_ITEMS = [
     </div>
 </div>` },
 
-  { panel: 'layouts', layoutGroup: 'full-pages', key: 'meetTheInstructor', title: 'Meet the Instructor', desc: 'Instructor profile, contact info, and guided bio prompts', preview: 'two-3862', html: `<p>&nbsp;</p>
-<div style="width:100%;margin:0;padding:0;line-height:1.6;">
+  { panel: 'layouts', layoutGroup: 'full-pages', key: 'meetTheInstructor', title: 'Meet the Instructor', desc: 'Instructor profile, contact info, and guided bio prompts', preview: 'two-3862', html: `<div style="width:100%;margin:0;padding:0;line-height:1.6;">
     <!-- Responsive Instructor Profile -->
     <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:stretch;width:100%;margin:0 0 30px;">
         <!-- Instructor Image: displays at 240 x 300 -->
@@ -173,11 +171,9 @@ window.PSU_CANVAS_ITEMS = [
         <p>Consider sharing a brief greeting, words of encouragement, or anything else you'd like students to know before they begin the course.</p>
         <p style="margin-bottom:0;">Remember: these suggestions are simply intended to spark ideas. Your page can follow this structure, use only a few of the prompts, or take a completely different approach that best reflects you and your teaching style.</p>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'twoColumn5050', title: 'Two-Column 50/50', desc: 'Equal columns: overview and checklist', preview: 'two-5050', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Two-Column 50/50</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'twoColumn5050', title: 'Two-Column 50/50', desc: 'Equal columns: overview and checklist', preview: 'two-5050', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Two-Column 50/50</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch;">
     <div style="flex: 1 1 320px; min-width: 260px; background: #ffffff; border-radius: 10px; padding: 22px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Module Overview</h3>
@@ -201,11 +197,9 @@ window.PSU_CANVAS_ITEMS = [
         </ul>
         <p style="margin: 0;"><strong>Need help?</strong> Contact your instructor during office hours or post questions in the Course Q&amp;A discussion forum.</p>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'twoColumn6238', title: 'Two-Column 62/38', desc: 'Wide content with narrow sidebar', preview: 'two-6238', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Two-Column 62/38</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'twoColumn6238', title: 'Two-Column 62/38', desc: 'Wide content with narrow sidebar', preview: 'two-6238', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Two-Column 62/38</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch;">
     <div style="flex: 2 1 420px; min-width: 260px; background: #ffffff; border-radius: 10px; padding: 24px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Module Overview</h3>
@@ -228,11 +222,9 @@ window.PSU_CANVAS_ITEMS = [
             <li>Submit Assignment 2</li>
         </ul>
     </aside>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'twoColumn3862', title: 'Two-Column 38/62', desc: 'Narrow sidebar with wide content', preview: 'two-3862', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Two-Column 38/62</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'twoColumn3862', title: 'Two-Column 38/62', desc: 'Narrow sidebar with wide content', preview: 'two-3862', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Two-Column 38/62</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch;">
     <aside style="flex: 1 1 260px; min-width: 240px; background: #f7f9fb; border-radius: 10px; padding: 24px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Helpful Resources</h3>
@@ -255,11 +247,9 @@ window.PSU_CANVAS_ITEMS = [
             <li>Submit your document as a PDF or Word file.</li>
         </ul>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'threeColumn', title: 'Three-Column', desc: 'Overview, activities, and assignments cards', preview: 'cols-3', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Three-Column</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'threeColumn', title: 'Three-Column', desc: 'Overview, activities, and assignments cards', preview: 'cols-3', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Three-Column</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch;">
     <div style="flex: 1 1 260px; min-width: 240px; background: #ffffff; border-radius: 10px; padding: 22px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Module Overview</h3>
@@ -288,11 +278,9 @@ window.PSU_CANVAS_ITEMS = [
             <li>Upload the weekly assignment.</li>
         </ul>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'fourColumn', title: 'Four-Column', desc: 'Read, watch, practice, and submit cards', preview: 'cols-4', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Four-Column</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'fourColumn', title: 'Four-Column', desc: 'Read, watch, practice, and submit cards', preview: 'cols-4', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Four-Column</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch;">
     <div style="flex: 1 1 220px; min-width: 210px; background: #ffffff; border-radius: 10px; padding: 22px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Read</h3>
@@ -330,11 +318,9 @@ window.PSU_CANVAS_ITEMS = [
             <li>Module assignment</li>
         </ul>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'fiveColumn', title: 'Five-Column', desc: 'Five-step weekly workflow cards', preview: 'cols-5', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Five-Column</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'fiveColumn', title: 'Five-Column', desc: 'Five-step weekly workflow cards', preview: 'cols-5', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Five-Column</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch;">
     <div style="flex: 1 1 180px; min-width: 175px; background: #ffffff; border-radius: 10px; padding: 20px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Step 1</h3>
@@ -361,11 +347,9 @@ window.PSU_CANVAS_ITEMS = [
         <p style="margin: 0 0 12px;"><strong>Submit</strong></p>
         <p style="margin: 0;">Complete the quiz and submit the module assignment before the deadline.</p>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'fullImage', title: 'Full Image', desc: '100% image with caption and overview card', preview: 'media', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Full Image</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'fullImage', title: 'Full Image', desc: '100% image with caption and overview card', preview: 'media', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Full Image</h2>
 <div style="line-height: 1.55;">
     <figure style="margin: 0px 0px 22px; background: #f7f9fb; border-radius: 10px; padding: 16px; border: 1px solid #d7dbe0;"><img style="display: block; width: 100%; max-width: 100%; height: auto; border-radius: 6px;" src="https://placehold.co/1200x675.png" alt="Students collaborating during an active learning activity in the classroom" />
         <figcaption style="margin: 12px 0 0; color: #4a5560; font-size: 0.95em; line-height: 1.5;">Edit this caption to explain how the image relates to the lesson, activity, or course content.</figcaption>
@@ -381,11 +365,9 @@ window.PSU_CANVAS_ITEMS = [
             <li>Complete the discussion before beginning the assignment.</li>
         </ul>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'imageRight', title: 'Image Right', desc: 'Content card with image and caption on the right', preview: 'two-6238', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Image Right</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'imageRight', title: 'Image Right', desc: 'Content card with image and caption on the right', preview: 'two-6238', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Image Right</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch;">
     <div style="flex: 2 1 420px; min-width: 260px; background: #ffffff; border-radius: 10px; padding: 24px; border: 1px solid #d7dbe0;">
         <h3 style="margin: 0 0 12px; color: #001e44;">Module Overview</h3>
@@ -401,11 +383,9 @@ window.PSU_CANVAS_ITEMS = [
     <figure style="flex: 1 1 260px; min-width: 240px; margin: 0px; background: #f7f9fb; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; border: 1px solid #d7dbe0;"><img style="display: block; width: 100%; max-width: 100%; height: auto; border-radius: 6px;" src="https://placehold.co/600x400.png" alt="Students collaborating on a course learning activity" />
         <figcaption style="margin: 12px 0 0; color: #4a5560; font-size: 0.95em; line-height: 1.5;">Edit this caption to describe how the image supports the lesson content.</figcaption>
     </figure>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
-  { panel: 'layouts', layoutGroup: 'sections', key: 'imageLeft', title: 'Image Left', desc: 'Image and caption on the left with content card', preview: 'two-3862', html: `<p>&nbsp;</p>
-<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Image Left</h2>
+  { panel: 'layouts', layoutGroup: 'sections', key: 'imageLeft', title: 'Image Left', desc: 'Image and caption on the left with content card', preview: 'two-3862', html: `<h2 style="margin: 0 0 16px; color: #001e44; font-size: 30px; line-height: 1.25;">Image Left</h2>
 <div style="line-height: 1.55; display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch;">
     <figure style="flex: 1 1 260px; min-width: 240px; margin: 0px; background: #f7f9fb; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; border: 1px solid #d7dbe0;"><img style="display: block; width: 100%; max-width: 100%; height: auto; border-radius: 6px;" src="https://placehold.co/600x400.png" alt="Instructor presenting course concepts to students" />
         <figcaption style="margin: 12px 0 0; color: #4a5560; font-size: 0.95em; line-height: 1.5;">Edit this caption to provide context or explain the instructional purpose of the image.</figcaption>
@@ -421,8 +401,7 @@ window.PSU_CANVAS_ITEMS = [
             <li>Submit your document as a PDF or Word file.</li>
         </ul>
     </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 
 
 
@@ -431,13 +410,9 @@ window.PSU_CANVAS_ITEMS = [
 
   { panel: 'interactive', elementCategory: 'callout-boxes', key: 'calloutBox', title: 'Callout Box', desc: 'Choose color, then insert', preview: 'callout', html: '' },
 
-  { panel: 'interactive', elementCategory: 'interactives', key: 'conceptChecker', title: 'Concept Checker', desc: 'H5P concept checkpoint embed', preview: 'list', html: `
-<p>&nbsp;</p>
-<hr style="height:8px; border:none; color:#1a73e4; background-color:#1a73e4; margin:40px 0;" />
+  { panel: 'interactive', elementCategory: 'interactives', key: 'conceptChecker', title: 'Concept Checker', desc: 'H5P concept checkpoint embed', preview: 'list', html: `<hr style="height:8px; border:none; color:#1a73e4; background-color:#1a73e4; margin:40px 0;" />
 <h2 style="text-align:right;"><i class="icon-check"></i>&nbsp;Concept Checkpoint</h2>
-<p style="text-align:center;"></p>
-<p>&nbsp;</p>
-<p>&nbsp;</p>` },
+<p style="text-align:center;"></p>` },
 
 
   { panel: 'interactive', elementCategory: 'interactives', key: 'editableAccordion', title: 'Accordion', desc: 'Expandable details sections', preview: 'list', html: `
@@ -446,32 +421,28 @@ window.PSU_CANVAS_ITEMS = [
   <details style="background:#ffffff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px; margin-bottom:10px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Accordion Item One</summary><p style="margin:12px 0 0;">Edit this content in Canvas. Add directions, examples, or supporting details.</p></details>
   <details style="background:#ffffff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px; margin-bottom:10px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Accordion Item Two</summary><p style="margin:12px 0 0;">Edit this content in Canvas. Add directions, examples, or supporting details.</p></details>
   <details style="background:#ffffff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Accordion Item Three</summary><p style="margin:12px 0 0;">Edit this content in Canvas. Add directions, examples, or supporting details.</p></details>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'interactive', elementCategory: 'interactives', key: 'faqShowHide', title: 'FAQ Show/Hide', desc: 'Frequently asked questions', preview: 'list', html: `
 <h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Frequently Asked Questions</h2>
 <div style="color:#2d3b45; line-height:1.55;">
   <details style="margin-bottom:10px; background:#fff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">What should I complete first?</summary><p style="margin:12px 0 0;">Begin with the overview, then move through the required readings and activities in order.</p></details>
   <details style="margin-bottom:10px; background:#fff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Where do I submit my work?</summary><p style="margin:12px 0 0;">Submit your final work through the Canvas assignment link listed in this module.</p></details>
   <details style="background:#fff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">How do I ask for help?</summary><p style="margin:12px 0 0;">Use Canvas Inbox or the course help forum to contact your instructor.</p></details>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'interactive', elementCategory: 'interactives', key: 'qaShowHide', title: 'Q&A Show/Hide', desc: 'Prompt and answer reveal', preview: 'list', html: `
 <h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Question and Answer</h2>
 <div style="color:#2d3b45; line-height:1.55;">
   <details style="background:#ffffff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px; margin-bottom:10px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Question 1: What is the key idea?</summary><p style="margin:12px 0 0;"><strong>Answer:</strong> Add the answer or explanation here.</p></details>
   <details style="background:#ffffff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px; margin-bottom:10px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Question 2: How is it applied?</summary><p style="margin:12px 0 0;"><strong>Answer:</strong> Add the answer or explanation here.</p></details>
   <details style="background:#ffffff; border:1px solid #d7dbe0; border-radius:8px; padding:14px 16px;"><summary style="cursor:pointer; font-weight:700; color:#1e407c;">Question 3: Why does it matter?</summary><p style="margin:12px 0 0;"><strong>Answer:</strong> Add the answer or explanation here.</p></details>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'interactive', elementCategory: 'interactives', key: 'knowledgeCheck', title: 'Knowledge Check', desc: 'Reveal answer checks', preview: 'list', html: `
 <h2 style="margin:0 0 16px; color:#1e407c; font-size:30px; line-height:1.25;">Knowledge Check</h2>
 <div style="color:#2d3b45; line-height:1.55;">
   <div style="background:#ffffff; border:1px solid #d7dbe0; border-radius:10px; padding:18px; margin-bottom:14px;"><h3 style="margin:0 0 10px; color:#1e407c;">Check 1</h3><p style="margin:0 0 10px;">Write a low-stakes question here.</p><details><summary style="cursor:pointer; font-weight:700; color:#005fa9;">Show answer</summary><p style="margin:10px 0 0;">Add feedback, explanation, or the correct answer here.</p></details></div>
   <div style="background:#ffffff; border:1px solid #d7dbe0; border-radius:10px; padding:18px; margin-bottom:14px;"><h3 style="margin:0 0 10px; color:#1e407c;">Check 2</h3><p style="margin:0 0 10px;">Write another knowledge check question here.</p><details><summary style="cursor:pointer; font-weight:700; color:#005fa9;">Show answer</summary><p style="margin:10px 0 0;">Add feedback, explanation, or the correct answer here.</p></details></div>
   <div style="background:#ccf0ff; border-left:6px solid #0072ce; border-radius:10px; padding:18px;"><h3 style="margin:0 0 10px; color:#1e407c;">Next Step</h3><p style="margin:0;">Invite students to continue to the assignment, discussion, or quiz.</p></div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'interactive', elementCategory: 'interactives', key: 'podcastTranscript', title: 'Podcast Transcript', desc: 'Expandable podcast transcript', preview: 'list', html: '' },
   { panel: 'interactive', elementCategory: 'interactives', key: 'videoTranscript', title: 'Video Transcript', desc: 'Expandable video transcript', preview: 'list', html: '' },
   { panel: 'interactive', elementCategory: 'interactives', key: 'showHide', title: 'Show/Hide', desc: 'Expandable text or media area', preview: 'list', html: '' },
@@ -482,122 +453,102 @@ window.PSU_CANVAS_ITEMS = [
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-assignment" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Assignment</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'course-content', assetCategoryLabel: 'Course Content', key: 'canvasDiscussionIcon', title: 'Discussion', desc: 'Discussion icon', preview: 'canvas-icon', iconClass: 'icon-discussion', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-discussion" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Discussion</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'course-content', assetCategoryLabel: 'Course Content', key: 'canvasQuizIcon', title: 'Quiz', desc: 'Quiz icon', preview: 'canvas-icon', iconClass: 'icon-quiz', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-quiz" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Quiz</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'course-content', assetCategoryLabel: 'Course Content', key: 'canvasModuleIcon', title: 'Module', desc: 'Module icon', preview: 'canvas-icon', iconClass: 'icon-module', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-module" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Module</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'course-content', assetCategoryLabel: 'Course Content', key: 'canvasPageIcon', title: 'Page', desc: 'Page icon', preview: 'canvas-icon', iconClass: 'icon-document', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-document" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Page</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'course-content', assetCategoryLabel: 'Course Content', key: 'canvasAnnouncementIcon', title: 'Announcement', desc: 'Announcement icon', preview: 'canvas-icon', iconClass: 'icon-announcement', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-announcement" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Announcement</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'media', assetCategoryLabel: 'Media', key: 'canvasVideoIcon', title: 'Video', desc: 'Video icon', preview: 'canvas-icon', iconClass: 'icon-video', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-video" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Video</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'media', assetCategoryLabel: 'Media', key: 'canvasAudioPodcastIcon', title: 'Audio / Podcast', desc: 'Audio and podcast icon', preview: 'canvas-icon', iconClass: 'icon-audio', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-audio" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Audio / Podcast</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'media', assetCategoryLabel: 'Media', key: 'canvasImageIcon', title: 'Image', desc: 'Image icon', preview: 'canvas-icon', iconClass: 'icon-image', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-image" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Image</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'media', assetCategoryLabel: 'Media', key: 'canvasFileIcon', title: 'File', desc: 'File icon', preview: 'canvas-icon', iconClass: 'icon-paperclip', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-paperclip" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">File</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'media', assetCategoryLabel: 'Media', key: 'canvasDownloadIcon', title: 'Download', desc: 'Download icon', preview: 'canvas-icon', iconClass: 'icon-download', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-download" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Download</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'learning-activities', assetCategoryLabel: 'Learning Activities', key: 'canvasReflectionIcon', title: 'Reflection', desc: 'Reflection activity icon', preview: 'canvas-icon', iconClass: 'icon-edit', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-edit" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Reflection</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'learning-activities', assetCategoryLabel: 'Learning Activities', key: 'canvasGroupWorkIcon', title: 'Group Work', desc: 'Group work icon', preview: 'canvas-icon', iconClass: 'icon-group', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-group" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Group Work</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'learning-activities', assetCategoryLabel: 'Learning Activities', key: 'canvasResearchIcon', title: 'Research', desc: 'Research activity icon', preview: 'canvas-icon', iconClass: 'icon-search', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-search" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Research</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'learning-activities', assetCategoryLabel: 'Learning Activities', key: 'canvasReadingIcon', title: 'Reading', desc: 'Reading activity icon', preview: 'canvas-icon', iconClass: 'icon-bookmark', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-bookmark" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Reading</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'learning-activities', assetCategoryLabel: 'Learning Activities', key: 'canvasKnowledgeCheckIcon', title: 'Knowledge Check', desc: 'Knowledge check icon', preview: 'canvas-icon', iconClass: 'icon-check', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-check" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Knowledge Check</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'alerts', assetCategoryLabel: 'Alerts', key: 'canvasInformationIcon', title: 'Information', desc: 'Information icon', preview: 'canvas-icon', iconClass: 'icon-info', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-info" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Information</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'alerts', assetCategoryLabel: 'Alerts', key: 'canvasSuccessIcon', title: 'Success', desc: 'Success icon', preview: 'canvas-icon', iconClass: 'icon-check', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-check" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Success</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'alerts', assetCategoryLabel: 'Alerts', key: 'canvasWarningIcon', title: 'Warning', desc: 'Warning icon', preview: 'canvas-icon', iconClass: 'icon-warning', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-warning" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Warning</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'canvas', assetCategory: 'alerts', assetCategoryLabel: 'Alerts', key: 'canvasImportantIcon', title: 'Important', desc: 'Important alert icon', preview: 'canvas-icon', iconClass: 'icon-warning', html: `
 <div style="display:flex;align-items:center;gap:10px;color:{{ICON_COLOR}};">
   <i class="icon-warning" aria-hidden="true" style="font-size:{{ICON_FONT_SIZE}};line-height:1;color:currentColor;"></i>
   <h3 style="margin:0;color:currentColor;font-size:{{TITLE_SIZE}};line-height:1.2;font-weight:700;">Important</h3>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
 { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'bookIcon', title: 'Book', desc: 'Course reading icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -610,8 +561,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Book</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'videoIcon', title: 'Video', desc: 'Course video icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -624,8 +574,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Video</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'podcastIcon', title: 'Podcast', desc: 'Course podcast icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -653,8 +602,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Podcast</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'assignmentIcon', title: 'Assignment', desc: 'Assignment checklist icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -667,8 +615,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Assignment</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'quizIcon', title: 'Quiz', desc: 'Quiz question icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -681,8 +628,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Quiz</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'discussionIcon', title: 'Discussion', desc: 'Discussion prompt icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -695,8 +641,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Discussion</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'objectivesIcon', title: 'Objectives', desc: 'Learning objectives icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -709,8 +654,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Objectives</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'calendarIcon', title: 'Calendar', desc: 'Due date calendar icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -723,8 +667,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Calendar</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'labIcon', title: 'Lab', desc: 'Practice activity icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -737,8 +680,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Lab</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` },
+</div>` },
   { panel: 'assets', assetType: 'custom', assetCategory: 'custom-icons', assetCategoryLabel: 'Custom Icons', key: 'supportIcon', title: 'Support', desc: 'Student support icon', preview: 'icon', html: `
 <div style="color:{{ICON_COLOR}}; overflow:auto; margin:0 0 20px;">
   <div style="float:left; width:{{ICON_WRAP_WIDTH}}; margin:0 22px 12px 0; color:{{ICON_COLOR}};">
@@ -751,8 +693,7 @@ window.PSU_CANVAS_ITEMS = [
       <h3 style="margin:0; color:{{ICON_COLOR}}; font-size:{{TITLE_SIZE}}; line-height:1.2; font-weight:700;">Support</h3>
     </div>
   </div>
-</div>
-<p>&nbsp;</p>` }
+</div>` }
 
 ];
 

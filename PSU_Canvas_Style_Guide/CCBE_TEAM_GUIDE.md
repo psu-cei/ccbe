@@ -142,51 +142,18 @@ To disconnect later, use **Disconnect folder**. Files already written are left a
 
 ## Set up Team Stuff (optional)
 
-**You do not need this to browse.** Open Team Stuff and you can already see and insert everything teammates have shared. A token is only needed to share your *own* items.
+**You do not need this to browse.** Open Team Stuff and you can already see and insert everything teammates have shared. A GitHub token is only needed to share your *own* items.
 
-### Step 1: Check you have access
+Setting that up takes about 10 minutes once: create a token on GitHub and paste it into **Team Stuff → Connection settings**.
 
-Open <https://github.com/psu-cei/ccbe> while signed in to GitHub. If you see an **Add file** button, you have what you need. If you get a 404, ask Jaimen to add you first.
+**[Team Stuff quick start →](TEAM_STUFF_QUICKSTART.md)** walks through it step by step. It assumes you already have a GitHub account and access to the repository, which the account setup guide covers.
 
-### Step 2: Create a token
+Once you are connected, sharing works like this:
 
-1. Go to <https://github.com/settings/personal-access-tokens/new>
-2. **Token name:** `CEI Style Guide extension`
-3. **Resource owner:** change this from your own username to **`psu-cei`**
+**My Stuff** → click an item → **Share with the team**. The button turns green, your item lands in the shared folder with your name on it, and everyone else sees it in Team Stuff. Click it again to stop sharing; the item leaves Team Stuff and the file stays in the repository.
 
-   This is the step people get wrong. A token owned by your personal account cannot touch the team repo no matter what else you set.
-
-   If a justification box appears, write something like *Sharing Canvas page templates through the CEI Style Guide extension.*
-4. **Expiration:** 90 days is reasonable. Note the date; you will repeat these steps when it expires.
-5. **Repository access:** **Only select repositories** → pick **`ccbe`**
-6. **Permissions** → **Repository permissions** → **Contents** → **Read and write**
-
-   Leave everything else alone. Contents is the only permission the extension uses.
-7. **Generate token**, then **copy it immediately**. It starts with `github_pat_` and GitHub will not show it again.
-
-### Step 3: Wait for approval, if asked
-
-If GitHub says your token is **pending approval**, message Jaimen. An owner of `psu-cei` has to approve it.
-
-This is worth understanding because of how it fails. A pending token can still read public things, so Team Stuff will look completely normal and only sharing will break. If you connect a pending token, the extension will tell you plainly that you do not have write access yet.
-
-### Step 4: Connect it
-
-**Team Stuff** → **Connection settings** → paste the token → **Connect**.
-
-You should see "Connected as *yourusername*." The extension checks both that the token is valid and that it can actually write to the repo, so you find out about a problem now rather than when a share silently fails later.
-
-### Step 5: Share something
-
-**My Stuff** → click an item → **Share with the team**. The button turns green.
-
-Your item becomes a file in the team folder, committed under your GitHub account with your name in the file name. Everyone else sees it in Team Stuff.
-
-Click the button again to stop sharing. The item disappears from everyone's Team Stuff, but the file stays in the repo with its history. Nothing is deleted.
-
-Deleting the item from My Stuff altogether also unshares it, so you do not have to remember to do both.
-
-**Edit a shared item and your change does not go out on its own.** Sharing takes a snapshot. Click the toggle off and on again to push the new version, which also means a teammate's copy never changes under them while they are using it.
+- Deleting an item from My Stuff also unshares it.
+- **Editing a shared item does not push the change.** Sharing takes a snapshot, so toggle it off and on again to publish an update. A teammate's copy never changes under them mid-use.
 
 ---
 

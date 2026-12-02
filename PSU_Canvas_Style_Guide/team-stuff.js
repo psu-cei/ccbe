@@ -231,8 +231,7 @@
   async function handleInsert() {
     const item = selectedItem();
     if (!item) return;
-    const html = typeof wrapContentInsertSpacing === 'function' ? wrapContentInsertSpacing(item.html) : item.html;
-    await pasteCustomHtml(html, `${item.title} pasted into the Canvas editor.`);
+    await pasteCustomHtml(item.html, `${item.title} pasted into the Canvas editor.`);
   }
 
   async function handleCopy() {
