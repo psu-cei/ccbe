@@ -321,7 +321,7 @@
   // An item shared to the team repo is pushed as the connected GitHub user.
   // Turning sharing off rewrites the file as hidden rather than deleting it,
   // which is what the team agreed to.
-  async function renderShareToggle(item) {
+  async function renderShareToggle(item, knownShared) {
     if (!shareToggle) return;
     const team = window.CCBETeamStuff;
     if (!team) { shareToggle.hidden = true; return; }
@@ -340,7 +340,11 @@
       return;
     }
 
-    const shared = (await team.getSharedIds()).has(item.id);
+    // knownShared is passed straight after a share or unshare, where the write
+    // result is authoritative and a re-read would still show the old state.
+    const shared = typeof knownShared === 'boolean'
+      ? knownShared
+      : (await team.getSharedIds()).has(item.id);
     shareToggle.dataset.action = shared ? 'unshare' : 'share';
     shareToggle.textContent = shared ? 'Shared with the team' : 'Share with the team';
     shareToggle.setAttribute('aria-pressed', String(shared));
@@ -361,6 +365,8 @@
     }
 
     const unsharing = shareToggle.dataset.action === 'unshare';
+    // Undefined means "we do not know", which falls back to re-reading.
+    let settledShared;
     shareToggle.disabled = true;
     shareToggle.textContent = unsharing ? 'Hiding…' : 'Sharing…';
     try {
@@ -375,15 +381,17 @@
             : `Could not find ${item.title} in the team folder, so nothing changed.`,
           !result.hidden
         );
+        settledShared = result.hidden ? false : true;
       } else {
         await team.shareItem(item, author);
         notify(`${item.title} shared with the team.`, false);
+        settledShared = true;
       }
       if (window.CCBETeamStuffUI) window.CCBETeamStuffUI.reload();
     } catch (error) {
       notify(`Sharing failed: ${error && error.message ? error.message : error}`, true);
     } finally {
-      await renderShareToggle(item);
+      await renderShareToggle(item, settledShared);
     }
   }
 

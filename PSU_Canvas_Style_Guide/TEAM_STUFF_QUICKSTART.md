@@ -47,7 +47,9 @@ A token is a long password that lets the extension act as you on this one reposi
 
    This is the step people get wrong. A token owned by your personal account cannot touch the team repository no matter what else you set.
 
-4. **Expiration:** 90 days is reasonable. Make a note of the date. When it expires, sharing stops working and you repeat this step.
+4. **Expiration:** choose **Custom**, then pick a date **366 days** from today. That is the longest GitHub allows for this kind of token.
+
+   Make a note of the date. When it expires, sharing stops working and you repeat this step. GitHub emails you a reminder shortly before.
 
 5. **Repository access:** choose **Only select repositories**, then pick **`ccbe`** from the list.
 

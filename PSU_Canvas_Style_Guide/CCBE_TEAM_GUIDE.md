@@ -35,7 +35,7 @@ The extension is not in the Chrome Web Store. You load it from a folder on your 
 
 **1. Download it.**
 
-Go to <https://github.com/psu-cei/ccbe/releases> and download the `cei-style-guide-v1.3.0.zip` file attached to the newest release. Unzip it somewhere permanent, like your Documents folder.
+Go to <https://github.com/psu-cei/ccbe/releases> and download the `.zip` attached to the newest release. Unzip it somewhere permanent, like your Documents folder.
 
 Do not put it somewhere temporary. Chrome loads the extension from this folder every time it starts, so if you delete or move the folder the extension breaks.
 
@@ -256,4 +256,4 @@ Some saved items are Canvas file embeds rather than page content. Those need you
 
 ---
 
-*Current version: 1.3.0. The extension does not auto-update; Jaimen will let you know when a new version is ready.*
+*The extension does not auto-update. Jaimen will let you know when a new version is ready; the newest is always at the top of the [releases page](https://github.com/psu-cei/ccbe/releases).*

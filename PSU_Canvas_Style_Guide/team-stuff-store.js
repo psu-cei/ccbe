@@ -64,13 +64,39 @@
           : `GitHub rate limit reached for unauthenticated use. Connect a token, or try again in about ${wait} minutes.`
       );
     }
-    if (response.status === 404) throw new Error('Not found on GitHub. Check the repo and folder still exist.');
+    if (response.status === 404) {
+      const missing = new Error('Not found on GitHub. Check the repo and folder still exist.');
+      // getFileSha relies on this to tell "no such file yet" from a real fault.
+      missing.status = 404;
+      throw missing;
+    }
     if (!response.ok) {
       let detail = '';
       try { detail = (await response.json()).message || ''; } catch (error) { /* no JSON body */ }
-      throw new Error(`GitHub returned ${response.status}${detail ? `: ${detail}` : ''}.`);
+      const failure = new Error(`GitHub returned ${response.status}${detail ? `: ${detail}` : ''}.`);
+      // Callers need the status to tell a stale-sha conflict from a real error.
+      failure.status = response.status;
+      throw failure;
     }
     return response.status === 204 ? null : response.json();
+  }
+
+  // GitHub serves the contents API from a cache that lags a write by several
+  // seconds, so a sha read straight after one can already be stale. A unique
+  // query parameter forces a fresh response.
+  function fresh(path) {
+    return `${path}${path.includes('?') ? '&' : '?'}t=${Date.now()}`;
+  }
+
+  // Current sha of one file, or null when it does not exist yet.
+  async function getFileSha(path) {
+    try {
+      const file = await request(fresh(`/repos/${REPO}/contents/${encodeURI(path)}?ref=${BRANCH}`));
+      return file && file.sha ? file.sha : null;
+    } catch (error) {
+      if (error && error.status === 404) return null;
+      throw error;
+    }
   }
 
   // Confirms the token works AND can actually write to this repo, so the user
@@ -193,8 +219,11 @@ ${MARK_END}
     return (stored[CACHE_KEY] && typeof stored[CACHE_KEY] === 'object') ? stored[CACHE_KEY] : {};
   }
 
-  async function listFiles() {
-    const entries = await request(`/repos/${REPO}/contents/${DIR}?ref=${BRANCH}`);
+  // skipCache matters on the write paths: a listing read straight after a
+  // write can still describe the folder as it was before it.
+  async function listFiles({ skipCache = false } = {}) {
+    const url = `/repos/${REPO}/contents/${DIR}?ref=${BRANCH}`;
+    const entries = await request(skipCache ? fresh(url) : url);
     if (!Array.isArray(entries)) return [];
     return entries.filter((entry) => entry.type === 'file' && /\.html?$/i.test(entry.name));
   }
@@ -245,7 +274,7 @@ ${MARK_END}
 
   // ---- Writing ----------------------------------------------------------
   async function findExisting(item, author) {
-    const files = await listFiles();
+    const files = await listFiles({ skipCache: true });
     const wanted = sharedFileName(item, author);
     // Match on the id first: a renamed item keeps its id but changes file name.
     const byName = files.find((file) => file.name === wanted);
@@ -253,16 +282,28 @@ ${MARK_END}
     return files.find((file) => file.name.endsWith(`-${item.id}.html`)) || null;
   }
 
+  // Writes a file. GitHub answers 409 when the sha we send is not the file's
+  // current one, which happens routinely because the listing we read it from
+  // lags the last write. Rather than surface that to the user, read the real
+  // sha and try once more.
   async function put(path, text, message, sha) {
-    return request(`/repos/${REPO}/contents/${encodeURI(path)}`, {
+    const send = (useSha) => request(`/repos/${REPO}/contents/${encodeURI(path)}`, {
       method: 'PUT',
       body: JSON.stringify({
         message,
         content: toBase64(text),
         branch: BRANCH,
-        ...(sha ? { sha } : {})
+        ...(useSha ? { sha: useSha } : {})
       })
     });
+
+    try {
+      return await send(sha);
+    } catch (error) {
+      if (!error || (error.status !== 409 && error.status !== 422)) throw error;
+      const current = await getFileSha(path);
+      return send(current || undefined);
+    }
   }
 
   async function shareItem(item, author) {
@@ -285,9 +326,12 @@ ${MARK_END}
       }
     }
 
-    await put(path, text, `Share ${item.type}: ${item.title}`, existing && existing.name === fileName ? existing.sha : undefined);
+    // Read the sha from the file itself rather than the directory listing the
+    // match came from; the listing is the stale one.
+    const sha = await getFileSha(path);
+    await put(path, text, `Share ${item.type}: ${item.title}`, sha || undefined);
     await chrome.storage.local.remove(CACHE_KEY);
-    return { fileName, path };
+    return { shared: true, fileName, path };
   }
 
   // Rewrites the file with ccbe-shared false. The file and its history stay in
@@ -298,14 +342,16 @@ ${MARK_END}
     const existing = await findExisting(item, author);
     if (!existing) return { hidden: false };
 
-    const blob = await request(`/repos/${REPO}/contents/${encodeURI(existing.path)}?ref=${BRANCH}`);
+    const blob = await request(fresh(`/repos/${REPO}/contents/${encodeURI(existing.path)}?ref=${BRANCH}`));
     const current = parseSharedFile(fromBase64(blob.content), existing.name);
     if (!current) throw new Error('That shared file could not be read.');
 
+    // blob.sha is this file's real current sha; existing.sha came from the
+    // directory listing and may already be out of date.
     await put(existing.path, buildSharedFile(current, current.author, current.githubUser, false),
-      `Unshare ${current.type}: ${current.title}`, existing.sha);
+      `Unshare ${current.type}: ${current.title}`, blob.sha);
     await chrome.storage.local.remove(CACHE_KEY);
-    return { hidden: true };
+    return { hidden: true, shared: false };
   }
 
   // Which of this user's own items are currently live in the shared folder.
