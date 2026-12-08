@@ -1,367 +1,362 @@
 // ---------------------------------------------------------------------------
-// Team Stuff storage: the shared folder in the team's GitHub repo.
+// Team Stuff storage: the shared table in the CEI Airtable base.
 //
-// Reading needs no credentials because psu-cei/ccbe is public, so a teammate
-// who has not connected a token can still browse and insert. Writing needs a
-// fine-grained personal access token with Contents: read and write on that one
-// repo, which each person creates and pastes in once.
+// Every request to Airtable needs a personal access token (PAT), including
+// reads, because Airtable has no anonymous access. Each person creates a token
+// scoped to this one base with data.records:read and data.records:write, and
+// pastes it in once. The token lives in chrome.storage.local (this Chrome
+// profile only, never synced) and is only ever sent to api.airtable.com.
 //
-// IMPORTANT: the repo is public. Anything shared here is readable by anyone on
-// the internet, not just the CEI team.
+// One Airtable record is one shared item. The field names below must match
+// the table; a mismatch surfaces as a clear error rather than silent loss.
+//
+// Airtable's base and table are private, unlike the old public GitHub repo,
+// but anyone with access to the base can read every shared item, and any
+// write-scoped token can edit any record. Ownership is not enforced.
 // ---------------------------------------------------------------------------
 (function () {
   const TOKEN_KEY = 'ccbeTeamToken';
-  const USER_KEY = 'ccbeTeamUser';
+  const IDENTITY_KEY = 'ccbeTeamIdentity';
   const CACHE_KEY = 'ccbeTeamCache';
 
-  const REPO = 'psu-cei/ccbe';
-  const DIR = 'assets/shared';
-  const BRANCH = 'main';
-  const API = 'https://api.github.com';
+  const BASE_ID = 'appldkXra2ihNjqth';
+  const TABLE_ID = 'tblgk58gTfkOUQ5Qr';
+  const VIEW_ID = 'viww25ovv2vANTiQA';
+  // The base's name as it appears in Airtable's "Add a base" picker. Shown
+  // in the token instructions; confirm it against the real base.
+  const BASE_NAME = 'CEI Chrome Browser Extension';
+  const API = 'https://api.airtable.com/v0';
 
-  const MARK_START = '<!-- ccbe:my-stuff:start -->';
-  const MARK_END = '<!-- ccbe:my-stuff:end -->';
+  // Field names in the shared table. Change these here if CEI renames a column.
+  const FIELDS = {
+    title: 'Title',
+    contentId: 'Content ID',
+    type: 'Type',
+    desc: 'Description',
+    html: 'HTML',
+    author: 'Shared By',
+    shared: 'Shared',
+    createdAt: 'Item Created',
+    updatedAt: 'Item Updated'
+  };
+
+  const SCOPE_READ = 'data.records:read';
+  const SCOPE_WRITE = 'data.records:write';
+
+  // Airtable long-text cells hold at most 100,000 characters.
+  const MAX_HTML = 100000;
+  const PAGE_SIZE = 100;
+  const RATE_LIMIT_WAIT_MS = 30000;
+
   const TYPES = { page: 'Page', element: 'Element' };
 
-  // ---- Token ------------------------------------------------------------
+  // ---- Token and identity -------------------------------------------------
   async function getToken() {
     const stored = await chrome.storage.local.get(TOKEN_KEY);
     return typeof stored[TOKEN_KEY] === 'string' ? stored[TOKEN_KEY] : '';
   }
 
+  // What Airtable told us about the token when it was saved: its id, the
+  // email (only present if the token has user:email:read, which we do not
+  // ask for), its scopes, and whether it can write.
+  async function getIdentity() {
+    const stored = await chrome.storage.local.get(IDENTITY_KEY);
+    return (stored[IDENTITY_KEY] && typeof stored[IDENTITY_KEY] === 'object') ? stored[IDENTITY_KEY] : null;
+  }
+
+  // Kept for callers written against the GitHub edition. Returns a short
+  // label for the connected token, never a name suitable for "Shared By".
   async function getUser() {
-    const stored = await chrome.storage.local.get(USER_KEY);
-    return typeof stored[USER_KEY] === 'string' ? stored[USER_KEY] : '';
+    const identity = await getIdentity();
+    return identity ? (identity.email || identity.id || '') : '';
   }
 
   function clearToken() {
-    return chrome.storage.local.remove([TOKEN_KEY, USER_KEY]);
+    return chrome.storage.local.remove([TOKEN_KEY, IDENTITY_KEY, CACHE_KEY]);
   }
 
-  // ---- Requests ---------------------------------------------------------
-  // The token is sent on reads too. Unauthenticated GitHub allows only 60
-  // requests an hour per IP, which a few panel refreshes would burn through;
-  // with a token the ceiling is 5000.
-  async function request(path, options = {}) {
+  // ---- Requests -----------------------------------------------------------
+  function airtableMessage(body) {
+    if (!body || !body.error) return '';
+    if (typeof body.error === 'string') return body.error;
+    return body.error.message || body.error.type || '';
+  }
+
+  function airtableType(body) {
+    return (body && body.error && typeof body.error === 'object') ? (body.error.type || '') : '';
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function request(path, options = {}, { retried = false } = {}) {
     const token = await getToken();
-    const headers = {
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      ...(options.headers || {})
-    };
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (!token) throw new Error('Connect your Airtable token first.');
+
+    const headers = { Authorization: `Bearer ${token}`, ...(options.headers || {}) };
     if (options.body) headers['Content-Type'] = 'application/json';
 
-    const response = await fetch(`${API}${path}`, { ...options, headers });
+    let response;
+    try {
+      response = await fetch(`${API}${path}`, { ...options, headers });
+    } catch (error) {
+      throw new Error('Could not reach Airtable. Check your internet connection and try again.');
+    }
 
-    if (response.status === 401) throw new Error('GitHub rejected the token. It may have expired or been revoked.');
-    if (response.status === 403 && response.headers.get('X-RateLimit-Remaining') === '0') {
-      const reset = Number(response.headers.get('X-RateLimit-Reset') || 0) * 1000;
-      const wait = reset ? Math.max(1, Math.round((reset - Date.now()) / 60000)) : 0;
-      throw new Error(
-        token
-          ? `GitHub rate limit reached. Try again in about ${wait} minutes.`
-          : `GitHub rate limit reached for unauthenticated use. Connect a token, or try again in about ${wait} minutes.`
-      );
+    if (response.status === 429) {
+      if (!retried) {
+        await sleep(RATE_LIMIT_WAIT_MS);
+        return request(path, options, { retried: true });
+      }
+      throw new Error('Airtable rate limit reached. Wait 30 seconds and try again.');
+    }
+
+    let body = null;
+    try { body = await response.json(); } catch (error) { /* no JSON body */ }
+
+    if (response.ok) return body;
+
+    const detail = airtableMessage(body);
+    const type = airtableType(body);
+
+    if (response.status === 401) {
+      throw new Error('Airtable rejected the token. It may have expired, been revoked, or been mistyped.');
+    }
+    if (response.status === 403) {
+      throw new Error(`The token works, but it cannot reach the ${BASE_NAME} base. When creating the token, add that base under Access and give it both record scopes.`);
     }
     if (response.status === 404) {
-      const missing = new Error('Not found on GitHub. Check the repo and folder still exist.');
-      // getFileSha relies on this to tell "no such file yet" from a real fault.
-      missing.status = 404;
-      throw missing;
+      throw new Error('The Team Stuff base or table was not found. CEI may have moved it; ask Jaimen.');
     }
-    if (!response.ok) {
-      let detail = '';
-      try { detail = (await response.json()).message || ''; } catch (error) { /* no JSON body */ }
-      const failure = new Error(`GitHub returned ${response.status}${detail ? `: ${detail}` : ''}.`);
-      // Callers need the status to tell a stale-sha conflict from a real error.
-      failure.status = response.status;
-      throw failure;
+    if (response.status === 422) {
+      if (type === 'UNKNOWN_FIELD_NAME' || /unknown field/i.test(detail)) {
+        throw new Error(`The Airtable table is missing a field the extension needs. Airtable said: ${detail}`);
+      }
+      if (type === 'INVALID_FILTER_BY_FORMULA') {
+        throw new Error(`The Airtable table is missing the "${FIELDS.shared}" field or it has a different name. Airtable said: ${detail}`);
+      }
+      throw new Error(`Airtable could not save that${detail ? `: ${detail}` : ''}.`);
     }
-    return response.status === 204 ? null : response.json();
+    throw new Error(`Airtable returned ${response.status}${detail ? `: ${detail}` : ''}.`);
   }
 
-  // GitHub serves the contents API from a cache that lags a write by several
-  // seconds, so a sha read straight after one can already be stale. A unique
-  // query parameter forces a fresh response.
-  function fresh(path) {
-    return `${path}${path.includes('?') ? '&' : '?'}t=${Date.now()}`;
+  function recordsPath(query) {
+    const params = new URLSearchParams(query || {});
+    const qs = params.toString();
+    return `/${BASE_ID}/${TABLE_ID}${qs ? `?${qs}` : ''}`;
   }
 
-  // Current sha of one file, or null when it does not exist yet.
-  async function getFileSha(path) {
-    try {
-      const file = await request(fresh(`/repos/${REPO}/contents/${encodeURI(path)}?ref=${BRANCH}`));
-      return file && file.sha ? file.sha : null;
-    } catch (error) {
-      if (error && error.status === 404) return null;
-      throw error;
-    }
-  }
-
-  // Confirms the token works AND can actually write to this repo, so the user
-  // finds out now rather than when their first share fails.
+  // Confirms the token works AND reads the table, so a missing base, missing
+  // field, or missing read scope shows up now rather than the first time
+  // someone opens Team Stuff.
+  //
+  // whoami lists scopes only for OAuth tokens. For a personal access token
+  // the list is absent, so the read scope is proven by the table read below
+  // and the write scope can only be proven by the first share; until then
+  // canWrite is null (unknown), which the UI treats as "probably fine".
   async function connect(rawToken) {
     const token = String(rawToken || '').trim();
     if (!token) throw new Error('Paste a token first.');
+    if (!/^pat[A-Za-z0-9]/.test(token)) throw new Error('That does not look like an Airtable token. It should start with "pat".');
+
+    const previous = await chrome.storage.local.get([TOKEN_KEY, IDENTITY_KEY]);
     await chrome.storage.local.set({ [TOKEN_KEY]: token });
     try {
-      const me = await request('/user');
-      const repo = await request(`/repos/${REPO}`);
-      if (!repo.permissions || !repo.permissions.push) {
-        await clearToken();
-        throw new Error(`The token works, but ${me.login} does not have write access to ${REPO}. Ask an owner of psu-cei to grant it.`);
+      const me = await request('/meta/whoami');
+      const scopes = Array.isArray(me.scopes) ? me.scopes : null;
+      if (scopes && !scopes.includes(SCOPE_READ)) {
+        throw new Error(`The token is missing the ${SCOPE_READ} scope, so it cannot read Team Stuff. Create a new token with both record scopes.`);
       }
-      await chrome.storage.local.set({ [USER_KEY]: me.login });
-      return { login: me.login, canWrite: true };
+      // Read one record through the same filter the panel uses, so a renamed
+      // or missing "Shared" field is caught here.
+      await request(recordsPath({ maxRecords: 1, filterByFormula: `{${FIELDS.shared}}=1` }));
+
+      const identity = {
+        id: me.id || '',
+        email: me.email || '',
+        scopes: scopes || [],
+        canWrite: scopes ? scopes.includes(SCOPE_WRITE) : null,
+        checkedAt: new Date().toISOString()
+      };
+      await chrome.storage.local.set({ [IDENTITY_KEY]: identity });
+      await chrome.storage.local.remove(CACHE_KEY);
+      return identity;
     } catch (error) {
-      // Never leave a token behind that we could not verify.
-      if (await getToken()) {
-        const me = await getUser();
-        if (!me) await clearToken();
+      // Never leave an unverified token behind. Put back whatever was there.
+      if (previous[TOKEN_KEY] && previous[IDENTITY_KEY]) {
+        await chrome.storage.local.set({ [TOKEN_KEY]: previous[TOKEN_KEY], [IDENTITY_KEY]: previous[IDENTITY_KEY] });
+      } else {
+        await chrome.storage.local.remove([TOKEN_KEY, IDENTITY_KEY]);
       }
       throw error;
     }
   }
 
-  // ---- Encoding ---------------------------------------------------------
-  // The Contents API carries file bodies as base64, and btoa only handles
-  // Latin-1, so round-trip through UTF-8 bytes to survive accents and dashes.
-  function toBase64(text) {
-    const bytes = new TextEncoder().encode(text);
-    let binary = '';
-    bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-    return btoa(binary);
-  }
-
-  function fromBase64(base64) {
-    const binary = atob(String(base64 || '').replace(/\s/g, ''));
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  }
-
-  function slugify(text) {
-    return String(text || 'untitled')
-      .toLowerCase()
-      .normalize('NFKD')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 50) || 'untitled';
-  }
-
-  function escapeAttr(value) {
-    return String(value || '')
-      .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  // The author's name goes in the file name as well as the metadata, so the
-  // GitHub folder listing is readable without opening anything.
-  function sharedFileName(item, author) {
-    return `${item.type}-${slugify(author || 'unknown')}-${slugify(item.title)}-${item.id}.html`;
-  }
-
-  function buildSharedFile(item, author, githubUser, shared) {
-    return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>${escapeAttr(item.title)}</title>
-<meta name="ccbe-id" content="${escapeAttr(item.id)}">
-<meta name="ccbe-type" content="${escapeAttr(item.type)}">
-<meta name="ccbe-title" content="${escapeAttr(item.title)}">
-<meta name="ccbe-description" content="${escapeAttr(item.desc)}">
-<meta name="ccbe-author" content="${escapeAttr(author)}">
-<meta name="ccbe-github-user" content="${escapeAttr(githubUser)}">
-<meta name="ccbe-shared" content="${shared ? 'true' : 'false'}">
-<meta name="ccbe-created" content="${escapeAttr(item.createdAt)}">
-<meta name="ccbe-updated" content="${escapeAttr(item.updatedAt || item.createdAt)}">
-</head>
-<body>
-${MARK_START}
-${item.html}
-${MARK_END}
-</body>
-</html>
-`;
-  }
-
-  function parseSharedFile(text, fileName) {
-    const doc = new DOMParser().parseFromString(text, 'text/html');
-    const meta = (name) => (doc.querySelector(`meta[name="${name}"]`) || {}).content || '';
-    const start = text.indexOf(MARK_START);
-    const end = text.lastIndexOf(MARK_END);
-    const html = (start !== -1 && end > start)
-      ? text.slice(start + MARK_START.length, end).trim()
-      : (doc.body ? doc.body.innerHTML.trim() : '');
-    if (!html) return null;
-    const createdAt = meta('ccbe-created') || '';
+  // ---- Mapping ------------------------------------------------------------
+  function toFields(item, author, shared) {
     return {
-      id: meta('ccbe-id') || fileName,
-      type: TYPES[meta('ccbe-type')] ? meta('ccbe-type') : 'element',
-      title: meta('ccbe-title') || doc.title || fileName.replace(/\.html?$/i, ''),
-      desc: meta('ccbe-description'),
-      author: meta('ccbe-author'),
-      githubUser: meta('ccbe-github-user'),
-      // Files written before this feature existed carry no ccbe-shared tag.
-      // Treat those as shared, since someone put them in the folder on purpose.
-      shared: meta('ccbe-shared') !== 'false',
-      html,
-      fileName,
-      createdAt,
-      updatedAt: meta('ccbe-updated') || createdAt
+      [FIELDS.title]: String(item.title || '').trim() || 'Untitled',
+      [FIELDS.contentId]: String(item.id),
+      [FIELDS.type]: TYPES[item.type] ? item.type : 'element',
+      [FIELDS.desc]: String(item.desc || ''),
+      [FIELDS.html]: String(item.html || ''),
+      [FIELDS.author]: String(author || '').trim(),
+      [FIELDS.shared]: Boolean(shared),
+      [FIELDS.createdAt]: item.createdAt || new Date().toISOString(),
+      [FIELDS.updatedAt]: item.updatedAt || item.createdAt || new Date().toISOString()
     };
   }
 
-  // ---- Reading ----------------------------------------------------------
+  function selectName(value) {
+    if (value && typeof value === 'object') return value.name || '';
+    return value == null ? '' : String(value);
+  }
+
+  function fromRecord(record) {
+    const f = record.fields || {};
+    const html = String(f[FIELDS.html] || '').trim();
+    if (!html) return null;
+    const rawType = String(selectName(f[FIELDS.type])).toLowerCase();
+    const createdAt = f[FIELDS.createdAt] || record.createdTime || '';
+    return {
+      id: String(f[FIELDS.contentId] || record.id),
+      recordId: record.id,
+      type: TYPES[rawType] ? rawType : 'element',
+      title: String(f[FIELDS.title] || 'Untitled'),
+      desc: String(f[FIELDS.desc] || ''),
+      author: String(f[FIELDS.author] || ''),
+      shared: Boolean(f[FIELDS.shared]),
+      html,
+      createdAt,
+      updatedAt: f[FIELDS.updatedAt] || createdAt
+    };
+  }
+
+  // ---- Reading ------------------------------------------------------------
   async function readCache() {
     const stored = await chrome.storage.local.get(CACHE_KEY);
-    return (stored[CACHE_KEY] && typeof stored[CACHE_KEY] === 'object') ? stored[CACHE_KEY] : {};
+    return (stored[CACHE_KEY] && typeof stored[CACHE_KEY] === 'object') ? stored[CACHE_KEY] : null;
   }
 
-  // skipCache matters on the write paths: a listing read straight after a
-  // write can still describe the folder as it was before it.
-  async function listFiles({ skipCache = false } = {}) {
-    const url = `/repos/${REPO}/contents/${DIR}?ref=${BRANCH}`;
-    const entries = await request(skipCache ? fresh(url) : url);
-    if (!Array.isArray(entries)) return [];
-    return entries.filter((entry) => entry.type === 'file' && /\.html?$/i.test(entry.name));
+  // Lists every record with Shared ticked, following Airtable's offset
+  // pagination. The filter is in the request rather than relying on the
+  // view, so a change to the view's filters cannot change what the panel shows.
+  async function listSharedRecords() {
+    const records = [];
+    let offset = '';
+    do {
+      const query = { pageSize: PAGE_SIZE, filterByFormula: `{${FIELDS.shared}}=1` };
+      if (offset) query.offset = offset;
+      const page = await request(recordsPath(query));
+      (page.records || []).forEach((record) => records.push(record));
+      offset = page.offset || '';
+    } while (offset);
+    return records;
   }
 
-  // Every file's blob sha changes whenever its bytes change, so a sha we have
-  // already parsed can be served from cache and never re-fetched.
   async function loadAll() {
-    const files = await listFiles();
-    const cache = await readCache();
-    const nextCache = {};
-    const items = [];
-    let fetched = 0;
-
-    // A file that fails to fetch or parse used to be dropped silently, which
-    // made "4 files in the folder, 2 items on screen" impossible to diagnose.
-    // Collect the failures and hand them back so the panel can say so.
-    const problems = [];
-
-    for (const file of files) {
-      let item = cache[file.sha];
-      if (!item) {
-        try {
-          const blob = await request(`/repos/${REPO}/contents/${encodeURI(file.path)}?ref=${BRANCH}`);
-          item = parseSharedFile(fromBase64(blob.content), file.name);
-          fetched += 1;
-          if (!item) problems.push(`${file.name}: no content between the ccbe markers`);
-        } catch (error) {
-          problems.push(`${file.name}: ${error && error.message ? error.message : error}`);
-          continue;
-        }
+    let records;
+    try {
+      records = await listSharedRecords();
+    } catch (error) {
+      // Offline or Airtable down: show what we had last time, and say so.
+      const cache = await readCache();
+      if (cache && Array.isArray(cache.items) && cache.items.length) {
+        return { items: cache.items, total: cache.items.length, hidden: 0, fetched: 0, problems: [], cached: true, cachedAt: cache.at, error: error.message };
       }
-      if (!item) continue;
-      nextCache[file.sha] = item;
-      items.push({ ...item, sha: file.sha, path: file.path });
+      throw error;
     }
 
-    await chrome.storage.local.set({ [CACHE_KEY]: nextCache });
-    const visible = items.filter((item) => item.shared);
-    visible.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-    return {
-      items: visible,
-      total: files.length,
-      hidden: items.length - visible.length,
-      fetched,
-      problems
-    };
-  }
-
-  // ---- Writing ----------------------------------------------------------
-  async function findExisting(item, author) {
-    const files = await listFiles({ skipCache: true });
-    const wanted = sharedFileName(item, author);
-    // Match on the id first: a renamed item keeps its id but changes file name.
-    const byName = files.find((file) => file.name === wanted);
-    if (byName) return byName;
-    return files.find((file) => file.name.endsWith(`-${item.id}.html`)) || null;
-  }
-
-  // Writes a file. GitHub answers 409 when the sha we send is not the file's
-  // current one, which happens routinely because the listing we read it from
-  // lags the last write. Rather than surface that to the user, read the real
-  // sha and try once more.
-  async function put(path, text, message, sha) {
-    const send = (useSha) => request(`/repos/${REPO}/contents/${encodeURI(path)}`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        message,
-        content: toBase64(text),
-        branch: BRANCH,
-        ...(useSha ? { sha: useSha } : {})
-      })
+    const items = [];
+    const problems = [];
+    records.forEach((record) => {
+      const item = fromRecord(record);
+      if (item) items.push(item);
+      else problems.push(`${record.id}: no HTML in the record`);
     });
+    items.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 
-    try {
-      return await send(sha);
-    } catch (error) {
-      if (!error || (error.status !== 409 && error.status !== 422)) throw error;
-      const current = await getFileSha(path);
-      return send(current || undefined);
+    await chrome.storage.local.set({ [CACHE_KEY]: { items, at: new Date().toISOString() } });
+    return { items, total: records.length, hidden: 0, fetched: records.length, problems, cached: false };
+  }
+
+  // ---- Writing ------------------------------------------------------------
+  function formulaString(value) {
+    return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  }
+
+  // One item is one record, matched on Content ID. Rename, re-share, and
+  // unshare all touch the same record, so the table never holds duplicates.
+  async function findExisting(item) {
+    const page = await request(recordsPath({
+      maxRecords: 1,
+      filterByFormula: `{${FIELDS.contentId}}=${formulaString(item.id)}`
+    }));
+    return (page.records && page.records[0]) || null;
+  }
+
+  async function requireWrite() {
+    if (!(await getToken())) throw new Error('Connect your Airtable token before sharing.');
+    const identity = await getIdentity();
+    if (identity && identity.canWrite === false) {
+      throw new Error(`Your token can read Team Stuff but not write to it. Create a new token that also has ${SCOPE_WRITE}.`);
     }
   }
 
   async function shareItem(item, author) {
-    const token = await getToken();
-    if (!token) throw new Error('Connect your GitHub token before sharing.');
-    const githubUser = await getUser();
-    const existing = await findExisting(item, author);
-    const fileName = sharedFileName(item, author);
-    const path = `${DIR}/${fileName}`;
-    const text = buildSharedFile(item, author, githubUser, true);
-
-    // A rename leaves the old file behind, so flag it hidden rather than
-    // deleting it; the team agreed shared files stay in the repo.
-    if (existing && existing.name !== fileName) {
-      const old = await request(`/repos/${REPO}/contents/${encodeURI(existing.path)}?ref=${BRANCH}`);
-      const oldItem = parseSharedFile(fromBase64(old.content), existing.name);
-      if (oldItem) {
-        await put(existing.path, buildSharedFile(oldItem, oldItem.author, oldItem.githubUser, false),
-          `Hide renamed shared item: ${oldItem.title}`, existing.sha);
-      }
+    await requireWrite();
+    const name = String(author || '').trim();
+    if (!name) throw new Error('Set your name in My Stuff (File sharing) before sharing, so teammates know who it came from.');
+    const html = String(item.html || '');
+    if (html.length > MAX_HTML) {
+      throw new Error(`This item is ${html.length.toLocaleString()} characters of HTML; Airtable holds at most ${MAX_HTML.toLocaleString()} per item.`);
     }
 
-    // Read the sha from the file itself rather than the directory listing the
-    // match came from; the listing is the stale one.
-    const sha = await getFileSha(path);
-    await put(path, text, `Share ${item.type}: ${item.title}`, sha || undefined);
+    const fields = toFields(item, name, true);
+    const existing = await findExisting(item);
+    let record;
+    if (existing) {
+      record = await request(`/${BASE_ID}/${TABLE_ID}/${existing.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ fields, typecast: true })
+      });
+    } else {
+      record = await request(`/${BASE_ID}/${TABLE_ID}`, {
+        method: 'POST',
+        body: JSON.stringify({ fields, typecast: true })
+      });
+    }
+    if (!record || !record.id) throw new Error('Airtable did not confirm the save.');
     await chrome.storage.local.remove(CACHE_KEY);
-    return { shared: true, fileName, path };
+    return { recordId: record.id, updated: Boolean(existing), shared: true };
   }
 
-  // Rewrites the file with ccbe-shared false. The file and its history stay in
-  // the repo; Team Stuff simply stops listing it.
-  async function unshareItem(item, author) {
-    const token = await getToken();
-    if (!token) throw new Error('Connect your GitHub token before changing what you share.');
-    const existing = await findExisting(item, author);
-    if (!existing) return { hidden: false };
-
-    const blob = await request(fresh(`/repos/${REPO}/contents/${encodeURI(existing.path)}?ref=${BRANCH}`));
-    const current = parseSharedFile(fromBase64(blob.content), existing.name);
-    if (!current) throw new Error('That shared file could not be read.');
-
-    // blob.sha is this file's real current sha; existing.sha came from the
-    // directory listing and may already be out of date.
-    await put(existing.path, buildSharedFile(current, current.author, current.githubUser, false),
-      `Unshare ${current.type}: ${current.title}`, blob.sha);
+  // Unticks Shared. The record and its HTML stay in the table; Team Stuff
+  // simply stops listing it, which is the rule the team agreed to.
+  async function unshareItem(item) {
+    await requireWrite();
+    const existing = await findExisting(item);
+    if (!existing) return { hidden: false, shared: false };
+    const record = await request(`/${BASE_ID}/${TABLE_ID}/${existing.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ fields: { [FIELDS.shared]: false } })
+    });
+    if (!record || !record.id) throw new Error('Airtable did not confirm the change.');
     await chrome.storage.local.remove(CACHE_KEY);
     return { hidden: true, shared: false };
   }
 
-  // Which of this user's own items are currently live in the shared folder.
-  //
-  // This has to read the files, not their names. Whether an item is shared
-  // lives in its ccbe-shared meta tag; an earlier version guessed from the
-  // file name, which cannot see that tag, so an item that had just been
-  // unshared still reported as shared and the toggle snapped back on.
-  // loadAll already parses and caches by blob sha, so repeat calls cost one
-  // directory listing.
+  // Is this one item currently live in Team Stuff? One record read, so the
+  // share button does not have to page through the whole table to find out.
+  // Throws on failure rather than guessing, so callers can fall back to the
+  // state they already know.
+  async function isShared(item) {
+    const existing = await findExisting(item);
+    return Boolean(existing && existing.fields && existing.fields[FIELDS.shared]);
+  }
+
+  // Which item ids are currently live in the shared table.
   async function getSharedIds() {
     try {
       const { items } = await loadAll();
@@ -372,19 +367,23 @@ ${MARK_END}
   }
 
   window.CCBETeamStuff = {
-    REPO,
-    DIR,
-    BRANCH,
-    folderUrl: `https://github.com/${REPO}/tree/${BRANCH}/${DIR}`,
-    tokenUrl: `https://github.com/settings/personal-access-tokens/new`,
+    BASE_ID,
+    BASE_NAME,
+    TABLE_ID,
+    VIEW_ID,
+    FIELDS,
+    MAX_HTML,
+    tableUrl: `https://airtable.com/${BASE_ID}/${TABLE_ID}/${VIEW_ID}`,
+    tokenUrl: 'https://airtable.com/create/tokens',
     getToken,
+    getIdentity,
     getUser,
     connect,
     clearToken,
     loadAll,
     shareItem,
     unshareItem,
-    getSharedIds,
-    sharedFileName
+    isShared,
+    getSharedIds
   };
 })();

@@ -1,9 +1,10 @@
 // ---------------------------------------------------------------------------
 // Team Stuff panel: browse and insert what teammates have shared.
 //
-// Reads are anonymous when no token is connected, so a teammate can use the
-// panel before they ever set one up. Sharing from My Stuff is what needs the
-// token, and that lives in my-stuff.js.
+// Everything here goes through the CEI Airtable base, and Airtable has no
+// anonymous access, so the panel asks for a token before it can show
+// anything. Sharing from My Stuff needs the same token; that lives in
+// my-stuff.js.
 // ---------------------------------------------------------------------------
 (function () {
   const store = window.CCBETeamStuff;
@@ -37,15 +38,17 @@
   const tokenInput = $('teamStuffToken');
   const connectButton = $('teamStuffConnect');
   const disconnectButton = $('teamStuffDisconnect');
-  const openFolderButton = $('teamStuffOpenFolder');
+  const openTableButton = $('teamStuffOpenTable');
+  const connectPrompt = $('teamStuffConnectPrompt');
+  const connectPromptButton = $('teamStuffConnectPromptButton');
   const connMessage = $('teamStuffConnMessage');
-  const repoName = $('teamStuffRepoName');
+  const baseIdText = $('teamStuffBaseId');
 
   const THUMB_IMAGE = 'assets/images/my-stuff-card.svg';
   const TYPES = { page: 'Page', element: 'Element' };
 
   let items = [];
-  let selectedPath = null;
+  let selectedRecordId = null;
   let previewTimer = null;
 
   const notify = (message, isError) => {
@@ -65,7 +68,7 @@
   }
 
   function selectedItem() {
-    return items.find((item) => item.path === selectedPath) || null;
+    return items.find((item) => item.recordId === selectedRecordId) || null;
   }
 
   function previewDoc(html) {
@@ -89,7 +92,7 @@
   }
 
   function who(item) {
-    return item.author || item.githubUser || 'a teammate';
+    return item.author || 'a teammate';
   }
 
   function renderAuthorFilter() {
@@ -117,7 +120,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'layout-card ms-card';
-      card.dataset.teamStuffPath = item.path;
+      card.dataset.teamStuffRecord = item.recordId;
       card.appendChild(makeThumb(item));
       const title = document.createElement('strong');
       title.textContent = item.title;
@@ -129,7 +132,7 @@
       desc.textContent = item.desc || 'No description';
       card.appendChild(title);
       card.appendChild(desc);
-      card.addEventListener('click', () => openDetail(item.path));
+      card.addEventListener('click', () => openDetail(item.recordId));
       grid.appendChild(card);
     });
 
@@ -143,8 +146,8 @@
     if (typeof applyLayoutView === 'function') applyLayoutView();
   }
 
-  function openDetail(path) {
-    selectedPath = path;
+  function openDetail(recordId) {
+    selectedRecordId = recordId;
     const item = selectedItem();
     if (!item) return;
     detailTitle.textContent = item.title;
@@ -158,8 +161,28 @@
   }
 
   // ---- Loading ----------------------------------------------------------
+  // While there is no token the search, filter, and view controls have
+  // nothing to act on, so they step aside for the connect prompt.
+  const browseControls = Array.from(mainView.querySelectorAll('.ms-filters, .layout-view-control'));
+
+  function showConnectPrompt(show) {
+    if (connectPrompt) connectPrompt.hidden = !show;
+    browseControls.forEach((el) => { el.hidden = show; });
+    if (show) {
+      grid.hidden = true;
+      emptyState.hidden = true;
+    }
+  }
+
   async function load({ force = false } = {}) {
-    statusText.textContent = 'Loading the team folder…';
+    if (!(await store.getToken())) {
+      items = [];
+      statusText.textContent = 'Not connected to Airtable.';
+      showConnectPrompt(true);
+      return;
+    }
+    showConnectPrompt(false);
+    statusText.textContent = 'Loading Team Stuff…';
     try {
       const result = await store.loadAll();
       items = result.items;
@@ -170,16 +193,21 @@
       let text = count
         ? `${count} shared item${count === 1 ? '' : 's'} from ${people} ${people === 1 ? 'person' : 'people'}.`
         : 'No shared items yet.';
-      // Say so when the folder holds more files than the panel can show,
-      // rather than quietly displaying fewer items than exist.
-      if (result.hidden) text += ` ${result.hidden} hidden.`;
+      // Say so when the table holds records the panel cannot show, rather
+      // than quietly displaying fewer items than exist.
       if (result.problems && result.problems.length) {
-        text += ` ${result.problems.length} file${result.problems.length === 1 ? '' : 's'} could not be read.`;
-        console.warn('[Team Stuff] files skipped:', result.problems);
+        text += ` ${result.problems.length} record${result.problems.length === 1 ? '' : 's'} could not be read.`;
+        console.warn('[Team Stuff] records skipped:', result.problems);
+      }
+      // Airtable was unreachable, so this is the last copy we fetched.
+      if (result.cached) {
+        const when = result.cachedAt ? new Date(result.cachedAt) : null;
+        const dateText = when && !Number.isNaN(when.valueOf()) ? ` from ${when.toLocaleString()}` : '';
+        text += ` Showing a saved copy${dateText}; ${result.error || 'Airtable could not be reached.'}`;
       }
       statusText.textContent = text;
     } catch (error) {
-      statusText.textContent = error && error.message ? error.message : 'Could not reach GitHub.';
+      statusText.textContent = error && error.message ? error.message : 'Could not reach Airtable.';
       grid.hidden = true;
       emptyState.hidden = true;
     }
@@ -187,16 +215,22 @@
 
   // ---- Settings ---------------------------------------------------------
   async function renderSettings() {
-    const [token, user] = await Promise.all([store.getToken(), store.getUser()]);
-    const connected = Boolean(token && user);
-    connState.dataset.state = connected ? 'granted' : 'none';
-    connText.textContent = connected
-      ? `Connected as ${user}. You can share your own items and they will be committed under your GitHub account.`
-      : 'Not connected. You can browse and insert everything here; connect a token to share your own items.';
+    const [token, identity] = await Promise.all([store.getToken(), store.getIdentity()]);
+    const connected = Boolean(token && identity);
+    const readOnly = connected && identity.canWrite === false;
+    connState.dataset.state = readOnly ? 'prompt' : (connected ? 'granted' : 'none');
+    if (!connected) {
+      connText.textContent = 'Not connected. Team Stuff needs your Airtable token before it can show or share anything.';
+    } else if (readOnly) {
+      connText.textContent = 'Connected, read only. Your token can show Team Stuff but is missing the data.records:write scope, so you cannot share. Create a new token with both scopes.';
+    } else {
+      const whoText = identity.email ? ` as ${identity.email}` : '';
+      connText.textContent = `Connected${whoText}. You can browse Team Stuff and share your own items; shared items carry the name set in My Stuff.`;
+    }
     disconnectButton.hidden = !connected;
-    connectButton.textContent = connected ? 'Replace token' : 'Connect';
+    connectButton.textContent = connected ? 'Replace and test' : 'Save and test';
     tokenInput.value = '';
-    tokenInput.placeholder = connected ? 'Paste a new token to replace' : 'github_pat_...';
+    tokenInput.placeholder = connected ? 'A token is saved in this browser' : 'pat...';
   }
 
   async function openSettings() {
@@ -207,10 +241,12 @@
 
   async function handleConnect() {
     connectButton.disabled = true;
-    say('Checking the token with GitHub…');
+    say('Checking the token with Airtable…');
     try {
       const result = await store.connect(tokenInput.value);
-      say(`Connected as ${result.login}. You can now share items from My Stuff.`);
+      say(result.canWrite === false
+        ? 'Connected, but this token can only read. Sharing will not work until you create a token with data.records:write.'
+        : 'Connected. Team Stuff is ready, and you can share items from My Stuff.', result.canWrite === false);
       await renderSettings();
       await load({ force: true });
     } catch (error) {
@@ -223,8 +259,10 @@
 
   async function handleDisconnect() {
     await store.clearToken();
-    say('Token removed from this computer. Nothing was changed on GitHub.');
+    say('Token removed from this browser. Nothing was changed in Airtable.');
     await renderSettings();
+    items = [];
+    await load();
   }
 
   // ---- Actions ----------------------------------------------------------
@@ -262,8 +300,10 @@
   }
 
   // ---- Wiring -----------------------------------------------------------
-  if (repoName) repoName.textContent = store.REPO;
+  if (baseIdText) baseIdText.textContent = store.BASE_ID;
+  settingsView.querySelectorAll('.ts-base-name').forEach((el) => { el.textContent = store.BASE_NAME; });
   settingsButton.addEventListener('click', openSettings);
+  if (connectPromptButton) connectPromptButton.addEventListener('click', openSettings);
   settingsBack.addEventListener('click', () => showView('main'));
   detailBack.addEventListener('click', () => showView('main'));
   searchInput.addEventListener('input', renderGrid);
@@ -274,7 +314,7 @@
   if (saveButton) saveButton.addEventListener('click', handleSave);
   connectButton.addEventListener('click', handleConnect);
   disconnectButton.addEventListener('click', handleDisconnect);
-  openFolderButton.addEventListener('click', () => chrome.tabs.create({ url: store.folderUrl }));
+  openTableButton.addEventListener('click', () => chrome.tabs.create({ url: store.tableUrl }));
 
   window.CCBETeamStuffUI = {
     onShow: () => load(),
