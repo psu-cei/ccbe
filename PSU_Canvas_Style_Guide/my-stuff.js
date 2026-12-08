@@ -317,11 +317,11 @@
     previewTimer = setTimeout(() => { detailPreview.srcdoc = previewDoc(item.html); }, 60);
   }
 
-  // ---- File sharing ------------------------------------------------------
-  // An item shared to the team repo is pushed as the connected GitHub user.
-  // Turning sharing off rewrites the file as hidden rather than deleting it,
-  // which is what the team agreed to.
-  async function renderShareToggle(item, knownShared) {
+  // ---- Team sharing ------------------------------------------------------
+  // An item shared to the team lands in the CEI Airtable base under the name
+  // set in File sharing. Turning sharing off unticks the record's Shared
+  // box rather than deleting it, which is what the team agreed to.
+  async function renderShareToggle(item) {
     if (!shareToggle) return;
     const team = window.CCBETeamStuff;
     if (!team) { shareToggle.hidden = true; return; }
@@ -332,26 +332,34 @@
 
     const token = await team.getToken();
     if (!token) {
-      shareToggle.textContent = 'Connect GitHub to share';
+      shareToggle.textContent = 'Connect Airtable to share';
       shareToggle.setAttribute('aria-pressed', 'false');
       shareToggle.disabled = false;
       shareToggle.dataset.action = 'connect';
-      shareNote.textContent = 'Team Stuff needs a GitHub token before you can share. Open Team Stuff, then Connection settings.';
+      shareNote.textContent = 'Team Stuff needs your Airtable token before you can share. Open Team Stuff, then Connection settings.';
       return;
     }
 
-    // knownShared is passed straight after a share or unshare, where the write
-    // result is authoritative and a re-read would still show the old state.
-    const shared = typeof knownShared === 'boolean'
-      ? knownShared
-      : (await team.getSharedIds()).has(item.id);
+    // One record read for this item, not a page through the whole table.
+    try {
+      paintShareToggle(await team.isShared(item));
+    } catch (error) {
+      // Airtable could not be reached. Leave the button usable and let a
+      // click report the real error instead of showing a guessed state.
+      paintShareToggle(false);
+      shareNote.textContent = `Could not check Team Stuff: ${error && error.message ? error.message : error}`;
+    }
+  }
+
+  // Sets the button and note to a known shared state.
+  function paintShareToggle(shared) {
     shareToggle.dataset.action = shared ? 'unshare' : 'share';
     shareToggle.textContent = shared ? 'Shared with the team' : 'Share with the team';
     shareToggle.setAttribute('aria-pressed', String(shared));
     shareToggle.disabled = false;
     shareNote.textContent = shared
-      ? 'Live in the team folder. Turning this off hides it from Team Stuff; the file stays in the repo.'
-      : "Puts a copy in the team's GitHub folder. That repo is public, so treat anything you share as readable by anyone.";
+      ? 'Live in Team Stuff. Turning this off hides it from teammates; the record stays in Airtable.'
+      : "Puts a copy in the team's Airtable base. Everyone with access to the base can see and insert it.";
   }
 
   async function handleShareToggle() {
@@ -360,38 +368,45 @@
     if (!item || !team) return;
 
     if (shareToggle.dataset.action === 'connect') {
-      notify('Open Team Stuff, then Connection settings, to add your GitHub token.', false);
+      notify('Open Team Stuff, then Connection settings, to add your Airtable token.', false);
       return;
     }
 
     const unsharing = shareToggle.dataset.action === 'unshare';
-    // Undefined means "we do not know", which falls back to re-reading.
-    let settledShared;
+    const author = await store.getAuthorName();
+    // Shared records carry a name so teammates know who to ask. Rather than
+    // fail and send people hunting, take them straight to the name field.
+    if (!unsharing && !author) {
+      notify('Add your name first, so teammates can see who shared it. Then come back and share.', true);
+      openSharing();
+      return;
+    }
     shareToggle.disabled = true;
     shareToggle.textContent = unsharing ? 'Hiding…' : 'Sharing…';
     try {
-      const author = (await store.getAuthorName()) || (await team.getUser());
+      let result;
       if (unsharing) {
-        // unshareItem reports hidden:false when it cannot find the file, which
+        // unshareItem reports hidden:false when it cannot find the record, which
         // used to be announced as success.
-        const result = await team.unshareItem(item, author);
+        result = await team.unshareItem(item, author);
         notify(
           result.hidden
             ? `${item.title} is no longer listed in Team Stuff.`
-            : `Could not find ${item.title} in the team folder, so nothing changed.`,
+            : `Could not find ${item.title} in Team Stuff, so nothing changed.`,
           !result.hidden
         );
-        settledShared = result.hidden ? false : true;
       } else {
-        await team.shareItem(item, author);
+        result = await team.shareItem(item, author);
         notify(`${item.title} shared with the team.`, false);
-        settledShared = true;
       }
+      // Airtable has confirmed the write, so paint the button from that
+      // answer rather than re-reading the table.
+      paintShareToggle(Boolean(result.shared));
       if (window.CCBETeamStuffUI) window.CCBETeamStuffUI.reload();
     } catch (error) {
       notify(`Sharing failed: ${error && error.message ? error.message : error}`, true);
-    } finally {
-      await renderShareToggle(item, settledShared);
+      // The write did not go through, so ask Airtable where the item stands.
+      await renderShareToggle(item);
     }
   }
 
@@ -424,13 +439,13 @@
     }
     removeButton.disabled = true;
     try {
-      // Removing an item locally used to leave its shared copy live in the
-      // team folder forever. Take it out of Team Stuff first, while we still
+      // Removing an item locally used to leave its shared copy live in
+      // Team Stuff forever. Take it out of Team Stuff first, while we still
       // have the item's details; a failure here must not block the removal.
       const team = window.CCBETeamStuff;
       if (team && (await team.getToken())) {
         try {
-          const author = (await store.getAuthorName()) || (await team.getUser());
+          const author = await store.getAuthorName();
           await team.unshareItem(item, author);
           if (window.CCBETeamStuffUI) window.CCBETeamStuffUI.reload();
         } catch (error) {

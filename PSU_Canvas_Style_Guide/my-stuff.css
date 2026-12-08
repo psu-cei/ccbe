@@ -431,3 +431,99 @@ body.ms-folder-page {
 .ms-share-toggle:disabled { opacity: .6; cursor: default; }
 
 .ms-share-toggle-row .ms-share-note { margin: 8px 0 0; }
+
+/* Team Stuff: collapsible token instructions in Connection settings. */
+.ts-token-help {
+  margin: 18px 0 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.ts-token-help summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--psu-blue, #1e407c);
+  padding: 6px 0;
+}
+
+.ts-token-help summary:focus-visible {
+  outline: 3px solid rgba(47,129,211,.35);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ts-token-help[open] summary {
+  border-bottom: 2px solid var(--psu-blue, #1e407c);
+  margin-bottom: 14px;
+}
+
+.ts-help-callout {
+  margin: 0 0 16px !important;
+  padding: 12px 14px;
+  background: #fdf5e6;
+  border-left: 4px solid #f2c75c;
+  border-radius: 6px;
+  color: var(--text) !important;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ts-steps {
+  list-style: none;
+  counter-reset: ts-step;
+  margin: 0;
+  padding: 0;
+}
+
+.ts-steps li {
+  counter-increment: ts-step;
+  position: relative;
+  margin: 0 0 10px;
+  padding: 12px 14px 12px 52px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.ts-steps li::before {
+  content: counter(ts-step);
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #dfe6f1;
+  color: var(--psu-blue, #1e407c);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ts-steps li > strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+  margin: 4px 0 4px;
+}
+
+.ts-steps li p {
+  margin: 0 !important;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text) !important;
+}
+
+.ts-steps li p + p { margin-top: 6px !important; }
+
+.ts-token-help code,
+#teamStuffBaseId {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: #f1f4f8;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
