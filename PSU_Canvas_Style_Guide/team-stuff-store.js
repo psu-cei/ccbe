@@ -109,7 +109,7 @@
         await sleep(RATE_LIMIT_WAIT_MS);
         return request(path, options, { retried: true });
       }
-      throw new Error('Airtable rate limit reached. Wait 30 seconds and try again.');
+      throw new Error('Airtable rate limit reached. Try again later.');
     }
 
     let body = null;
