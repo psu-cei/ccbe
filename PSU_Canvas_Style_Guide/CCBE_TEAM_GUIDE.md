@@ -2,7 +2,7 @@
 
 **A Chrome extension for building Canvas pages faster.** Instead of rebuilding the same page patterns by hand, you pick a layout or element, set a color, preview it, and insert it straight into the Canvas editor. Everything it inserts uses PSU styling and follows our accessibility rules.
 
-This guide covers installing it, setting it up, and what each section does. Setup takes about ten minutes.
+This guide covers installing it, setting it up, and what each section does.
 
 **New in 1.4.0:** Team Stuff now lives in a private CEI Airtable base instead of a public GitHub folder, and you connect to it with an Airtable token instead of a GitHub token. Everything else works the same. If you are upgrading from 1.3, see [Upgrading from 1.3](#upgrading-from-13).
 
@@ -81,7 +81,7 @@ Removing an item that you had shared also takes it out of Team Stuff, so you wil
 
 ### Team Stuff
 
-The same idea, shared across the team. Anything a teammate shares shows up here with their name on it, ready to insert. **Team Stuff needs your Airtable token before it shows anything**, because Airtable has no anonymous access. Setting that up is a one-time, two-minute job.
+The same idea, shared across the team. Anything a teammate shares shows up here with their name on it, ready to insert. **Team Stuff needs your Airtable token before it shows anything**, because Airtable has no anonymous access. You only set that up once.
 
 **To use it:** click any card to see a preview, then **Insert** to drop it straight into Canvas, **Copy HTML**, or **Save to My Stuff** to keep your own copy. Saving a copy is worth it for anything you rely on, because a teammate can unshare their version at any time.
 
@@ -125,7 +125,7 @@ Describe what you are trying to build in plain language and it suggests matching
 
 ## Set up My Stuff (optional)
 
-My Stuff works immediately with no setup. Your items are saved in your own Chrome profile.
+My Stuff works with no setup. Your items are saved in your own Chrome profile.
 
 Connecting a folder is optional and does one extra thing: it also writes each item to your computer as a standalone `.html` file. That gives you a backup you can see, and it means your items survive if your Chrome profile is ever reset.
 
@@ -147,7 +147,7 @@ To disconnect later, use **Disconnect folder**. Files already written are left a
 
 **You need this both to browse and to share.** Airtable has no anonymous access, so Team Stuff stays empty until you add a token.
 
-Setting it up takes about five minutes, once. You need an Airtable account that has been added to the **CEI Chrome Browser Extension** base; ask Jaimen if you have not been added.
+You only set it up once. You need an Airtable account that has been added to the **CEI Chrome Browser Extension** base; ask Jaimen if you have not been added.
 
 **1. Create an Airtable token.**
 
@@ -278,7 +278,7 @@ The token has `data.records:read` but not `data.records:write`. Browsing works; 
 Someone renamed or removed a column in the base. Tell Jaimen; there is nothing to fix on your end.
 
 **"Airtable rate limit reached."**
-Rare. Wait 30 seconds and try again.
+Rare. Try again later.
 
 **"Showing a saved copy from…"**
 Airtable could not be reached, so the panel shows what it fetched last time. Check your connection and click **Check again**.

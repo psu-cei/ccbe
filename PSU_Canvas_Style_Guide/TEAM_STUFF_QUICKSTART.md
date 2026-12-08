@@ -1,6 +1,6 @@
 # Team Stuff quick start
 
-**For CEI instructional designers.** Gets you from installed to sharing page templates with the team. About five minutes, once.
+**For CEI instructional designers.** Gets you from installed to sharing page templates with the team. You only do this once.
 
 **Before you start** you need an Airtable account and access to the CEI Chrome Browser Extension base. If you are not sure whether you have access, sign in at <https://airtable.com> and look for the base on your home screen. Send Jaimen your Airtable email address if you need adding.
 
@@ -110,7 +110,7 @@ A few things worth knowing:
 | "The token works, but it cannot reach the CEI Chrome Browser Extension base" | The base was not added under **Access** in Step 2, or you have not been added to the base. Redo Step 2 or ask Jaimen. |
 | "Connected, read only" | The token is missing `data.records:write`. You can browse but not share. Make a new token with both scopes. |
 | "The Airtable table is missing a field…" | The table's columns have been changed. Tell Jaimen; nothing you can fix on your end. |
-| "Airtable rate limit reached" | Rare. Wait 30 seconds and try again. |
+| "Airtable rate limit reached" | Rare. Try again later. |
 | "Add your name first" | Step 4, part 1: the name lives under **File sharing** in My Stuff. |
 | "Showing a saved copy from…" | Airtable could not be reached, so the panel shows what it fetched last time. Check your connection and click **Check again**. |
 | Team Stuff is empty | Click **Check again**. If it stays empty, nobody has shared anything yet. |
