@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// Team Stuff storage: the shared table in the CEI Airtable base.
+// Airtable storage for Team Stuff and (since v1.4.1) My Stuff: one table in
+// the CEI Airtable base, one token for both.
 //
 // Every request to Airtable needs a personal access token (PAT), including
 // reads, because Airtable has no anonymous access. Each person creates a token
@@ -10,9 +11,15 @@
 // One Airtable record is one shared item. The field names below must match
 // the table; a mismatch surfaces as a clear error rather than silent loss.
 //
-// Airtable's base and table are private, unlike the old public GitHub repo,
-// but anyone with access to the base can read every shared item, and any
-// write-scoped token can edit any record. Ownership is not enforced.
+// Every record is one item and belongs to the person who made it (Owner ID,
+// the Airtable user id that whoami returns for the token). My Stuff lists
+// your own records; Team Stuff lists everyone's records with Shared ticked.
+// Removing an item ticks Removed instead of deleting the record.
+//
+// Airtable has no per-record permissions. Anyone with access to the base can
+// open every record in Airtable, and any write-scoped token can edit any
+// record. "Only you see your My Stuff" is a filter in this extension, not a
+// lock, so nothing private belongs in it.
 // ---------------------------------------------------------------------------
 (function () {
   const TOKEN_KEY = 'ccbeTeamToken';
@@ -37,7 +44,9 @@
     author: 'Shared By',
     shared: 'Shared',
     createdAt: 'Item Created',
-    updatedAt: 'Item Updated'
+    updatedAt: 'Item Updated',
+    owner: 'Owner ID',
+    removed: 'Removed'
   };
 
   const SCOPE_READ = 'data.records:read';
@@ -134,7 +143,7 @@
         throw new Error(`The Airtable table is missing a field the extension needs. Airtable said: ${detail}`);
       }
       if (type === 'INVALID_FILTER_BY_FORMULA') {
-        throw new Error(`The Airtable table is missing the "${FIELDS.shared}" field or it has a different name. Airtable said: ${detail}`);
+        throw new Error(`The Airtable table is missing one of the fields "${FIELDS.shared}", "${FIELDS.owner}" or "${FIELDS.removed}", or one has a different name. Airtable said: ${detail}`);
       }
       throw new Error(`Airtable could not save that${detail ? `: ${detail}` : ''}.`);
     }
@@ -168,9 +177,10 @@
       if (scopes && !scopes.includes(SCOPE_READ)) {
         throw new Error(`The token is missing the ${SCOPE_READ} scope, so it cannot read Team Stuff. Create a new token with both record scopes.`);
       }
-      // Read one record through the same filter the panel uses, so a renamed
-      // or missing "Shared" field is caught here.
-      await request(recordsPath({ maxRecords: 1, filterByFormula: `{${FIELDS.shared}}=1` }));
+      // Read one record through the same filters the panels use, so a
+      // renamed or missing Shared, Owner ID or Removed field is caught here.
+      await request(recordsPath({ maxRecords: 1, filterByFormula: sharedFormula() }));
+      if (me.id) await request(recordsPath({ maxRecords: 1, filterByFormula: ownerFormula(me.id) }));
 
       const identity = {
         id: me.id || '',
@@ -193,6 +203,32 @@
     }
   }
 
+  // ---- Formulas -----------------------------------------------------------
+  function formulaString(value) {
+    return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  }
+
+  function sharedFormula() {
+    return `AND({${FIELDS.shared}}=1, NOT({${FIELDS.removed}}))`;
+  }
+
+  function ownerFormula(ownerId) {
+    return `AND({${FIELDS.owner}}=${formulaString(ownerId)}, NOT({${FIELDS.removed}}))`;
+  }
+
+  // The Airtable user id of the connected token. Every My Stuff record is
+  // stamped with it, and My Stuff lists only records that carry it.
+  async function getOwnerId() {
+    const identity = await getIdentity();
+    return identity && identity.id ? String(identity.id) : '';
+  }
+
+  async function requireOwnerId() {
+    const ownerId = await getOwnerId();
+    if (!ownerId) throw new Error('Select Connect at the top right of the extension and save your token again, so the extension knows which items are yours.');
+    return ownerId;
+  }
+
   // ---- Mapping ------------------------------------------------------------
   function toFields(item, author, shared) {
     return {
@@ -206,6 +242,13 @@
       [FIELDS.createdAt]: item.createdAt || new Date().toISOString(),
       [FIELDS.updatedAt]: item.updatedAt || item.createdAt || new Date().toISOString()
     };
+  }
+
+  function checkSize(html) {
+    const length = String(html || '').length;
+    if (length > MAX_HTML) {
+      throw new Error(`This item is ${length.toLocaleString()} characters of HTML; Airtable holds at most ${MAX_HTML.toLocaleString()} per item.`);
+    }
   }
 
   function selectName(value) {
@@ -227,6 +270,7 @@
       desc: String(f[FIELDS.desc] || ''),
       author: String(f[FIELDS.author] || ''),
       shared: Boolean(f[FIELDS.shared]),
+      owner: String(f[FIELDS.owner] || ''),
       html,
       createdAt,
       updatedAt: f[FIELDS.updatedAt] || createdAt
@@ -239,20 +283,24 @@
     return (stored[CACHE_KEY] && typeof stored[CACHE_KEY] === 'object') ? stored[CACHE_KEY] : null;
   }
 
-  // Lists every record with Shared ticked, following Airtable's offset
+  // Lists every record that matches a formula, following Airtable's offset
   // pagination. The filter is in the request rather than relying on the
-  // view, so a change to the view's filters cannot change what the panel shows.
-  async function listSharedRecords() {
+  // view, so a change to the view's filters cannot change what a panel shows.
+  async function listRecords(filterByFormula) {
     const records = [];
     let offset = '';
     do {
-      const query = { pageSize: PAGE_SIZE, filterByFormula: `{${FIELDS.shared}}=1` };
+      const query = { pageSize: PAGE_SIZE, filterByFormula };
       if (offset) query.offset = offset;
       const page = await request(recordsPath(query));
       (page.records || []).forEach((record) => records.push(record));
       offset = page.offset || '';
     } while (offset);
     return records;
+  }
+
+  function listSharedRecords() {
+    return listRecords(sharedFormula());
   }
 
   async function loadAll() {
@@ -282,18 +330,26 @@
   }
 
   // ---- Writing ------------------------------------------------------------
-  function formulaString(value) {
-    return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-  }
-
-  // One item is one record, matched on Content ID. Rename, re-share, and
-  // unshare all touch the same record, so the table never holds duplicates.
+  // One item is one record. Items loaded from Airtable carry their record
+  // id; anything older is matched on Content ID, preferring your own record
+  // (two people can hold the same Content ID after importing the same file).
   async function findExisting(item) {
+    if (item && item.recordId) {
+      try {
+        return await request(`/${BASE_ID}/${TABLE_ID}/${item.recordId}`);
+      } catch (error) {
+        if (!/not found/i.test(error.message)) throw error;
+      }
+    }
+    const ownerId = await getOwnerId();
     const page = await request(recordsPath({
-      maxRecords: 1,
+      maxRecords: 10,
       filterByFormula: `{${FIELDS.contentId}}=${formulaString(item.id)}`
     }));
-    return (page.records && page.records[0]) || null;
+    const records = page.records || [];
+    return records.find((record) => ownerId && (record.fields || {})[FIELDS.owner] === ownerId)
+      || records.find((record) => !(record.fields || {})[FIELDS.owner])
+      || null;
   }
 
   async function requireWrite() {
@@ -307,13 +363,11 @@
   async function shareItem(item, author) {
     await requireWrite();
     const name = String(author || '').trim();
-    if (!name) throw new Error('Set your name in My Stuff (File sharing) before sharing, so teammates know who it came from.');
-    const html = String(item.html || '');
-    if (html.length > MAX_HTML) {
-      throw new Error(`This item is ${html.length.toLocaleString()} characters of HTML; Airtable holds at most ${MAX_HTML.toLocaleString()} per item.`);
-    }
+    if (!name) throw new Error('Add your name first (Connect, top right) before sharing, so teammates know who it came from.');
+    checkSize(item.html);
 
-    const fields = toFields(item, name, true);
+    const ownerId = await requireOwnerId();
+    const fields = { ...toFields(item, name, true), [FIELDS.owner]: ownerId, [FIELDS.removed]: false };
     const existing = await findExisting(item);
     let record;
     if (existing) {
@@ -329,7 +383,22 @@
     }
     if (!record || !record.id) throw new Error('Airtable did not confirm the save.');
     await chrome.storage.local.remove(CACHE_KEY);
-    return { recordId: record.id, updated: Boolean(existing), shared: true };
+    return { recordId: record.id, updated: Boolean(existing), shared: true, record };
+  }
+
+  // Shares one of your own records as it is: ticks Shared and puts your name
+  // on it. Used by Team Stuff > Import, after the file is saved as yours.
+  async function shareMine(recordId, author) {
+    await requireWrite();
+    const name = String(author || '').trim();
+    if (!name) throw new Error('Add your name first (Connect, top right) before sharing.');
+    const record = await request(`/${BASE_ID}/${TABLE_ID}/${recordId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ fields: { [FIELDS.shared]: true, [FIELDS.author]: name, [FIELDS.owner]: await requireOwnerId(), [FIELDS.removed]: false }, typecast: true })
+    });
+    if (!record || !record.id) throw new Error('Airtable did not confirm the change.');
+    await chrome.storage.local.remove(CACHE_KEY);
+    return record;
   }
 
   // Unticks Shared. The record and its HTML stay in the table; Team Stuff
@@ -366,7 +435,85 @@
     }
   }
 
+  // ---- My Stuff records -----------------------------------------------------
+  // Your own items that are not removed, newest first.
+  async function listMine() {
+    const ownerId = await requireOwnerId();
+    const records = await listRecords(ownerFormula(ownerId));
+    const items = [];
+    const problems = [];
+    records.forEach((record) => {
+      const item = fromRecord(record);
+      if (item) items.push(item);
+      else problems.push(`${record.id}: no HTML in the record`);
+    });
+    items.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    return { items, problems };
+  }
+
+  // Records anyone holds under this Content ID, so My Stuff can tell its own
+  // record from a teammate's when moving local items up.
+  async function findByContentId(contentId) {
+    const page = await request(recordsPath({
+      maxRecords: 10,
+      filterByFormula: `{${FIELDS.contentId}}=${formulaString(contentId)}`
+    }));
+    return page.records || [];
+  }
+
+  // Creates a private record owned by this token's user.
+  async function createMine(item) {
+    await requireWrite();
+    checkSize(item.html);
+    const ownerId = await requireOwnerId();
+    const fields = { ...toFields(item, item.author, false), [FIELDS.owner]: ownerId, [FIELDS.removed]: false };
+    const record = await request(`/${BASE_ID}/${TABLE_ID}`, {
+      method: 'POST',
+      body: JSON.stringify({ fields, typecast: true })
+    });
+    if (!record || !record.id) throw new Error('Airtable did not confirm the save.');
+    return fromRecord(record);
+  }
+
+  // Updates content fields on one of your records. Shared and Shared By are
+  // left as they are, so an edit to a shared item reaches Team Stuff at once.
+  async function updateMine(recordId, changes, { claim = false } = {}) {
+    await requireWrite();
+    if (changes.html !== undefined) checkSize(changes.html);
+    const fields = {};
+    if (changes.title !== undefined) fields[FIELDS.title] = String(changes.title || '').trim() || 'Untitled';
+    if (changes.type !== undefined) fields[FIELDS.type] = TYPES[changes.type] ? changes.type : 'element';
+    if (changes.desc !== undefined) fields[FIELDS.desc] = String(changes.desc || '');
+    if (changes.html !== undefined) fields[FIELDS.html] = String(changes.html || '');
+    if (changes.updatedAt !== undefined) fields[FIELDS.updatedAt] = changes.updatedAt;
+    if (claim) {
+      fields[FIELDS.owner] = await requireOwnerId();
+      fields[FIELDS.removed] = false;
+    }
+    const record = await request(`/${BASE_ID}/${TABLE_ID}/${recordId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ fields, typecast: true })
+    });
+    if (!record || !record.id) throw new Error('Airtable did not confirm the save.');
+    await chrome.storage.local.remove(CACHE_KEY);
+    return fromRecord(record);
+  }
+
+  // Soft delete: ticks Removed and unticks Shared. The record stays, so CEI
+  // can restore it in Airtable by unticking Removed.
+  async function removeMine(recordId) {
+    await requireWrite();
+    const record = await request(`/${BASE_ID}/${TABLE_ID}/${recordId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ fields: { [FIELDS.removed]: true, [FIELDS.shared]: false } })
+    });
+    if (!record || !record.id) throw new Error('Airtable did not confirm the change.');
+    await chrome.storage.local.remove(CACHE_KEY);
+    return { removed: true };
+  }
+
   window.CCBETeamStuff = {
+    TOKEN_KEY,
     BASE_ID,
     BASE_NAME,
     TABLE_ID,
@@ -374,6 +521,9 @@
     FIELDS,
     MAX_HTML,
     tableUrl: `https://airtable.com/${BASE_ID}/${TABLE_ID}/${VIEW_ID}`,
+    // Interface page "CCBE My Stuff > My records": filtered in Airtable to
+    // Created by = current user and Removed unticked.
+    myRecordsUrl: `https://airtable.com/${BASE_ID}/pagekgEelb9jKjdNT`,
     tokenUrl: 'https://airtable.com/create/tokens',
     getToken,
     getIdentity,
@@ -382,8 +532,15 @@
     clearToken,
     loadAll,
     shareItem,
+    shareMine,
     unshareItem,
     isShared,
-    getSharedIds
+    getSharedIds,
+    getOwnerId,
+    listMine,
+    findByContentId,
+    createMine,
+    updateMine,
+    removeMine
   };
 })();

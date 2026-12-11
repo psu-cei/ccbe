@@ -1,81 +1,30 @@
 // ---------------------------------------------------------------------------
-// My Stuff storage (shared by popup.html and my-stuff-folder.html)
+// My Stuff storage (shared by popup.html, editor.html and my-stuff-tools.html)
 //
-// Each user's saved pages/elements live in chrome.storage.local, which sits
-// inside their own Chrome profile. If the user connects a folder, every item
-// is also mirrored as a standalone .html file inside a "my-stuff" subfolder,
-// and removed from that folder when the item is removed.
+// Since v1.4.1 each person's saved pages and elements are records in the CEI
+// Airtable base, the same table Team Stuff uses, stamped with their Owner ID.
+// All Airtable calls go through window.CCBETeamStuff (team-stuff-store.js),
+// so there is one token and one client. Load that file first.
+//
+// Before v1.4.1 items lived in chrome.storage.local (ITEMS_KEY), optionally
+// mirrored to a folder. That list is never deleted here: it is the backup
+// that the "move to Airtable" step reads from, and it can still be exported
+// as .html files. MOVED_KEY maps each local id to the record it became.
 // ---------------------------------------------------------------------------
 (function () {
   const ITEMS_KEY = 'ccbeMyStuffItems';
-  const PENDING_DELETES_KEY = 'ccbeMyStuffPendingDeletes';
+  const MOVED_KEY = 'ccbeMyStuffMoved';
+  const CACHE_KEY = 'ccbeMyStuffCache';
   const AUTHOR_KEY = 'ccbeMyStuffAuthor';
-  const FOLDER_NAME = 'my-stuff';
-  const DB_NAME = 'ccbe-my-stuff';
-  const DB_STORE = 'handles';
-  const HANDLE_KEY = 'folder';
+  // Which item the side-panel editor should open: { id: recordId or '', at }.
+  const EDITOR_REQUEST_KEY = 'ccbeEditorRequest';
   const MARK_START = '<!-- ccbe:my-stuff:start -->';
   const MARK_END = '<!-- ccbe:my-stuff:end -->';
   const TYPES = { page: 'Page', element: 'Element' };
 
-  // ---- IndexedDB (folder handles can't go in chrome.storage) -------------
-  function openDb() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function idb(mode, fn) {
-    const db = await openDb();
-    try {
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction(DB_STORE, mode);
-        const req = fn(tx.objectStore(DB_STORE));
-        tx.oncomplete = () => resolve(req ? req.result : undefined);
-        tx.onerror = () => reject(tx.error);
-      });
-    } finally {
-      db.close();
-    }
-  }
-
-  const getHandle = () => idb('readonly', (s) => s.get(HANDLE_KEY)).catch(() => null);
-  const saveHandle = (h) => idb('readwrite', (s) => s.put(h, HANDLE_KEY));
-  const clearHandle = () => idb('readwrite', (s) => s.delete(HANDLE_KEY));
-
-  // ---- Items ------------------------------------------------------------
-  async function getItems() {
-    const stored = await chrome.storage.local.get(ITEMS_KEY);
-    return Array.isArray(stored[ITEMS_KEY]) ? stored[ITEMS_KEY] : [];
-  }
-
-  function setItems(items) {
-    return chrome.storage.local.set({ [ITEMS_KEY]: items });
-  }
-
-  async function getPendingDeletes() {
-    const stored = await chrome.storage.local.get(PENDING_DELETES_KEY);
-    return Array.isArray(stored[PENDING_DELETES_KEY]) ? stored[PENDING_DELETES_KEY] : [];
-  }
-
-  function setPendingDeletes(list) {
-    return chrome.storage.local.set({ [PENDING_DELETES_KEY]: Array.from(new Set(list)) });
-  }
-
-  // ---- Author -----------------------------------------------------------
-  // A display name the user sets once. It is stamped into every file this
-  // profile writes, so a teammate who imports the file can see where it came
-  // from. Items imported from someone else keep their original author.
-  async function getAuthorName() {
-    const stored = await chrome.storage.local.get(AUTHOR_KEY);
-    return typeof stored[AUTHOR_KEY] === 'string' ? stored[AUTHOR_KEY] : '';
-  }
-
-  function setAuthorName(name) {
-    return chrome.storage.local.set({ [AUTHOR_KEY]: String(name || '').trim().slice(0, 60) });
+  function airtable() {
+    if (!window.CCBETeamStuff) throw new Error('The Airtable connection did not load. Reload the extension and try again.');
+    return window.CCBETeamStuff;
   }
 
   function makeId() {
@@ -91,14 +40,209 @@
       .slice(0, 50) || 'untitled';
   }
 
+  function fileNameFor(item) {
+    return `${item.type}-${slugify(item.title)}-${item.id}.html`;
+  }
+
   function escapeAttr(value) {
     return String(value || '')
       .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
       .replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  // fallbackAuthor is this profile's name; an item that came from a teammate
-  // keeps the author it arrived with.
+  function timeOf(item) {
+    return Date.parse((item && (item.updatedAt || item.createdAt)) || '') || 0;
+  }
+
+  // ---- Author -----------------------------------------------------------
+  // A display name the user sets once. Shared items carry it in Shared By,
+  // and exported files carry it so a teammate can see where they came from.
+  async function getAuthorName() {
+    const stored = await chrome.storage.local.get(AUTHOR_KEY);
+    return typeof stored[AUTHOR_KEY] === 'string' ? stored[AUTHOR_KEY] : '';
+  }
+
+  function setAuthorName(name) {
+    return chrome.storage.local.set({ [AUTHOR_KEY]: String(name || '').trim().slice(0, 60) });
+  }
+
+  // An item keeps its author only when it came from someone else, so your
+  // own work is never labelled "from <you>".
+  async function foreignAuthor(author) {
+    const name = String(author || '').trim();
+    const mine = (await getAuthorName()).trim().toLowerCase();
+    return name && name.toLowerCase() !== mine ? name : '';
+  }
+
+  // ---- Reading ------------------------------------------------------------
+  async function readCache() {
+    const stored = await chrome.storage.local.get(CACHE_KEY);
+    return (stored[CACHE_KEY] && typeof stored[CACHE_KEY] === 'object') ? stored[CACHE_KEY] : null;
+  }
+
+  function writeCache(items) {
+    return chrome.storage.local.set({ [CACHE_KEY]: { items, at: new Date().toISOString() } });
+  }
+
+  // Your items from Airtable. When Airtable cannot be reached, the last list
+  // fetched on this computer comes back with cached: true (read only).
+  async function loadItems() {
+    const team = airtable();
+    if (!(await team.getToken())) return { items: [], connected: false };
+    try {
+      const { items, problems } = await team.listMine();
+      await writeCache(items);
+      return { items, problems, connected: true, cached: false };
+    } catch (error) {
+      const cache = await readCache();
+      if (cache && Array.isArray(cache.items)) {
+        return { items: cache.items, connected: true, cached: true, cachedAt: cache.at, error: error.message };
+      }
+      throw error;
+    }
+  }
+
+  // The last list fetched, without asking Airtable. Used by the editor tab to
+  // find an item quickly and to check for duplicate titles.
+  async function getCachedItems() {
+    const cache = await readCache();
+    return cache && Array.isArray(cache.items) ? cache.items : [];
+  }
+
+  // Refreshes the cache after a write so an open popup redraws from it.
+  async function touchCache(changed, { remove = false } = {}) {
+    const items = (await getCachedItems()).filter((item) => item.recordId !== changed.recordId);
+    if (!remove) items.unshift(changed);
+    await writeCache(items);
+  }
+
+  // ---- Writing ------------------------------------------------------------
+  function cleanFields({ type, title, desc, html }) {
+    return {
+      type: TYPES[type] ? type : 'element',
+      title: String(title || '').trim(),
+      desc: String(desc || '').trim(),
+      html: String(html || '').trim()
+    };
+  }
+
+  async function addItem(fields) {
+    const clean = cleanFields(fields);
+    const now = new Date().toISOString();
+    const item = await airtable().createMine({
+      id: makeId(),
+      ...clean,
+      author: await foreignAuthor(fields.author),
+      createdAt: now,
+      updatedAt: now
+    });
+    await touchCache(item);
+    return { item };
+  }
+
+  async function updateItem(recordId, fields) {
+    const clean = cleanFields(fields);
+    const item = await airtable().updateMine(recordId, { ...clean, updatedAt: new Date().toISOString() });
+    await touchCache(item);
+    return { item };
+  }
+
+  async function removeItem(item) {
+    await airtable().removeMine(item.recordId);
+    await touchCache(item, { remove: true });
+    return { removed: true };
+  }
+
+  // ---- Items still on this computer (before v1.4.1) ----------------------
+  async function getLocalItems() {
+    const stored = await chrome.storage.local.get(ITEMS_KEY);
+    return Array.isArray(stored[ITEMS_KEY]) ? stored[ITEMS_KEY] : [];
+  }
+
+  async function getMoved() {
+    const stored = await chrome.storage.local.get(MOVED_KEY);
+    return (stored[MOVED_KEY] && typeof stored[MOVED_KEY] === 'object') ? stored[MOVED_KEY] : {};
+  }
+
+  // Local items that have not been moved to Airtable yet. Marked local: true
+  // so the panel can show them read only.
+  async function getUnmovedLocalItems() {
+    const [items, moved] = await Promise.all([getLocalItems(), getMoved()]);
+    return items
+      .filter((item) => item && item.id && item.html && !moved[item.id])
+      .map((item) => ({ ...item, local: true }));
+  }
+
+  // Moves one local item to Airtable. Rules, in order:
+  //  1. You already have a record with this Content ID: update it if the
+  //     local copy is newer, otherwise leave it.
+  //  2. A v1.4.0 shared record with this Content ID has no owner and its
+  //     Shared By is your name: it is yours, so claim it (stays shared).
+  //  3. Anyone else's record uses this Content ID (two people imported the
+  //     same file): make a new private record under a new id.
+  //  4. Otherwise: make a new private record with the same id.
+  async function moveOne(local, ownerId, myName) {
+    const team = airtable();
+    const F = team.FIELDS;
+    const records = await team.findByContentId(local.id);
+    const mine = records.find((r) => (r.fields || {})[F.owner] === ownerId && !(r.fields || {})[F.removed]);
+    const changes = { type: local.type, title: local.title, desc: local.desc || '', html: local.html, updatedAt: local.updatedAt || local.createdAt };
+
+    if (mine) {
+      const remoteTime = Date.parse((mine.fields || {})[F.updatedAt] || '') || 0;
+      if (timeOf(local) > remoteTime) await team.updateMine(mine.id, changes);
+      return { recordId: mine.id, how: 'matched' };
+    }
+
+    const unowned = records.find((r) => !(r.fields || {})[F.owner]
+      && myName && String((r.fields || {})[F.author] || '').trim().toLowerCase() === myName);
+    if (unowned) {
+      await team.updateMine(unowned.id, changes, { claim: true });
+      return { recordId: unowned.id, how: 'claimed' };
+    }
+
+    const taken = records.length > 0;
+    const item = await team.createMine({
+      ...local,
+      id: taken ? makeId() : local.id,
+      desc: local.desc || '',
+      author: await foreignAuthor(local.author),
+      updatedAt: local.updatedAt || local.createdAt
+    });
+    return { recordId: item.recordId, how: 'created' };
+  }
+
+  // Moves every unmoved local item, one at a time, recording each success
+  // as it lands so a closed popup can pick up where it stopped. Never
+  // deletes the local copy.
+  async function moveLocalToAirtable(onProgress) {
+    const team = airtable();
+    const ownerId = await team.getOwnerId();
+    if (!ownerId) throw new Error('Select Connect at the top right of the extension and save your token first.');
+    const myName = (await getAuthorName()).trim().toLowerCase();
+    const pending = await getUnmovedLocalItems();
+    const failed = [];
+    let moved = 0;
+
+    for (const local of pending) {
+      try {
+        const result = await moveOne(local, ownerId, myName);
+        const map = await getMoved();
+        map[local.id] = { recordId: result.recordId, at: new Date().toISOString() };
+        await chrome.storage.local.set({ [MOVED_KEY]: map });
+        moved += 1;
+      } catch (error) {
+        failed.push({ title: local.title || 'Untitled', message: error && error.message ? error.message : String(error) });
+      }
+      if (onProgress) onProgress({ done: moved + failed.length, total: pending.length });
+    }
+    if (moved) await chrome.storage.local.remove(CACHE_KEY);
+    return { moved, failed, total: pending.length };
+  }
+
+  // ---- .html files ----------------------------------------------------------
+  // Same format as the folder files of v1.4.0 and earlier, so old files
+  // import cleanly and exports open in any browser.
   function buildFileContents(item, fallbackAuthor) {
     const author = item.author || fallbackAuthor || '';
     return `<!doctype html>
@@ -141,320 +285,109 @@ ${MARK_END}
       desc: meta('ccbe-description'),
       author: meta('ccbe-author'),
       html,
-      fileName,
       createdAt,
-      // Needed so imports can tell a newer copy from an older one.
-      updatedAt: meta('ccbe-updated') || createdAt,
-      synced: true
+      updatedAt: meta('ccbe-updated') || createdAt
     };
   }
 
-  // ---- Folder -----------------------------------------------------------
-  function supportsFolders() {
-    return typeof window.showDirectoryPicker === 'function';
-  }
-
-  // status: unsupported | none | granted | prompt | denied
-  async function getFolderState({ request = false } = {}) {
-    if (!supportsFolders()) return { status: 'unsupported' };
-    const handle = await getHandle();
-    if (!handle) return { status: 'none' };
-    let status = 'prompt';
-    try {
-      status = await handle.queryPermission({ mode: 'readwrite' });
-      if (status !== 'granted' && request) {
-        status = await handle.requestPermission({ mode: 'readwrite' });
-      }
-    } catch (error) {
-      status = 'denied';
-    }
-    const name = handle.name === FOLDER_NAME ? handle.name : `${handle.name}/${FOLDER_NAME}`;
-    return { status, name, handle };
-  }
-
-  async function getMyStuffDir(options) {
-    const state = await getFolderState(options);
-    if (state.status !== 'granted') return null;
-    // If the user picked a folder that is already called "my-stuff", use it directly.
-    if (state.handle.name === FOLDER_NAME) return state.handle;
-    return state.handle.getDirectoryHandle(FOLDER_NAME, { create: true });
-  }
-
-  // Must be called from a click in a normal extension tab (not the popup).
-  async function pickFolder() {
-    const handle = await window.showDirectoryPicker({ id: 'ccbe-my-stuff', mode: 'readwrite', startIn: 'documents' });
-    await saveHandle(handle);
-    // Write every item into the newly connected folder.
-    const items = await getItems();
-    await setItems(items.map((item) => ({ ...item, synced: false })));
-    await setPendingDeletes([]);
-    return syncAll();
-  }
-
-  async function disconnectFolder() {
-    await clearHandle();
-    await setPendingDeletes([]);
-  }
-
-  async function writeFile(dir, item, author) {
-    const fileHandle = await dir.getFileHandle(item.fileName, { create: true });
-    const writable = await fileHandle.createWritable();
-    await writable.write(buildFileContents(item, author));
-    await writable.close();
-  }
-
-  async function removeFile(dir, fileName) {
-    try {
-      await dir.removeEntry(fileName);
-    } catch (error) {
-      if (error && error.name !== 'NotFoundError') throw error;
-    }
-  }
-
-  // Writes unsynced items and removes files for deleted items.
-  async function syncAll({ request = false } = {}) {
-    const dir = await getMyStuffDir({ request });
-    if (!dir) return { ok: false, written: 0, deleted: 0 };
-
-    let written = 0;
-    let deleted = 0;
-    const errors = [];
-
-    const pending = await getPendingDeletes();
-    const stillPending = [];
-    for (const fileName of pending) {
-      try { await removeFile(dir, fileName); deleted += 1; } catch (error) { stillPending.push(fileName); errors.push(error); }
-    }
-    await setPendingDeletes(stillPending);
-
-    const items = await getItems();
-    const author = await getAuthorName();
-    const syncedIds = new Set();
-    for (const item of items.filter((entry) => !entry.synced)) {
-      try { await writeFile(dir, item, author); syncedIds.add(item.id); written += 1; } catch (error) { errors.push(error); }
-    }
-    if (syncedIds.size) {
-      // Re-read so we don't clobber changes made while writing.
-      const latest = await getItems();
-      await setItems(latest.map((entry) => (syncedIds.has(entry.id) ? { ...entry, synced: true } : entry)));
-    }
-
-    return { ok: errors.length === 0, written, deleted, errors };
-  }
-
-  // ---- Sharing ----------------------------------------------------------
-  function timeOf(item) {
-    return Date.parse((item && (item.updatedAt || item.createdAt)) || '') || 0;
-  }
-
-  // Merges incoming items into this profile using the "take newer" rule:
-  // unknown ids are added, a newer copy of a known id replaces it, and an
-  // older or identical copy is skipped. Returns a summary for the UI.
-  async function mergeIncoming(incoming) {
-    const current = await getItems();
-    const next = current.slice();
-    const indexById = new Map(current.map((item, i) => [item.id, i]));
-    const myName = (await getAuthorName()).trim().toLowerCase();
-    let added = 0;
-    let updated = 0;
-    let skipped = 0;
-
-    incoming.forEach((incomingItem) => {
-      if (!incomingItem || !incomingItem.html) return;
-      // Re-reading your own folder shouldn't label your own work as a
-      // teammate's, so drop the author when it is your own name.
-      const item = (myName && String(incomingItem.author || '').trim().toLowerCase() === myName)
-        ? { ...incomingItem, author: '' }
-        : incomingItem;
-      const existingIndex = indexById.get(item.id);
-
-      if (existingIndex === undefined) {
-        // Rebuild the file name locally so two people's files can never collide.
-        next.unshift({
-          ...item,
-          fileName: `${item.type}-${slugify(item.title)}-${item.id}.html`,
-          synced: false
-        });
-        // Unshifting shifts every stored index along by one.
-        indexById.forEach((value, key) => indexById.set(key, value + 1));
-        indexById.set(item.id, 0);
-        added += 1;
-        return;
-      }
-
-      const mine = next[existingIndex];
-      if (timeOf(item) > timeOf(mine)) {
-        next[existingIndex] = {
-          ...mine,
-          type: item.type,
-          title: item.title,
-          desc: item.desc,
-          author: item.author || mine.author || '',
-          html: item.html,
-          updatedAt: item.updatedAt,
-          synced: false
-        };
-        updated += 1;
-      } else {
-        skipped += 1;
-      }
-    });
-
-    if (added || updated) {
-      await setItems(next);
-      // Mirror anything new into this user's own folder, if they have one.
-      await syncAll().catch(() => ({ ok: false }));
-    }
-    return { added, updated, skipped, total: incoming.length };
-  }
-
-  async function readHtmlItemsFromDir(dir) {
-    const incoming = [];
-    for await (const [name, entry] of dir.entries()) {
-      if (entry.kind !== 'file' || !/\.html?$/i.test(name)) continue;
-      const text = await (await entry.getFile()).text();
-      const item = parseFileContents(text, name);
-      if (item) incoming.push(item);
-    }
-    return incoming;
-  }
-
-  // Re-reads this user's own connected folder.
-  async function importFromFolder() {
-    const dir = await getMyStuffDir({ request: true });
-    if (!dir) throw new Error('Folder access was not granted.');
-    return mergeIncoming(await readHtmlItemsFromDir(dir));
-  }
-
-  // One-off read of someone else's folder. Deliberately does NOT save the
-  // handle, so the user's own sync folder is left alone.
-  async function importFromOtherFolder() {
-    if (!supportsFolders()) throw new Error('This browser cannot open folders.');
-    const dir = await window.showDirectoryPicker({ id: 'ccbe-my-stuff-import', mode: 'read', startIn: 'documents' });
-    let incoming = await readHtmlItemsFromDir(dir);
-    // If they shared the parent folder, the files sit in my-stuff/.
-    if (!incoming.length) {
-      try {
-        const nested = await dir.getDirectoryHandle(FOLDER_NAME);
-        incoming = await readHtmlItemsFromDir(nested);
-      } catch (error) { /* no my-stuff subfolder; nothing to import */ }
-    }
-    return mergeIncoming(incoming);
-  }
-
-  // Import from files chosen in a file picker (accepts a FileList or array).
-  async function importFromFiles(fileList) {
+  // Imports .html files into your Airtable My Stuff with the "take newer"
+  // rule: a file whose id you already have replaces it only when newer.
+  // With { share: true } (Team Stuff > Import) each imported item is also
+  // shared with the team under your name. A file whose id belongs to a
+  // teammate's record never changes theirs; it becomes a new record of yours.
+  async function importFromFiles(fileList, { share = false } = {}) {
     const files = Array.from(fileList || []).filter((file) => /\.html?$/i.test(file.name));
     const incoming = [];
     for (const file of files) {
       const item = parseFileContents(await file.text(), file.name);
       if (item) incoming.push(item);
     }
-    return mergeIncoming(incoming);
+    const team = airtable();
+    const ownerId = await team.getOwnerId();
+    if (!ownerId) throw new Error('Connect your Airtable token before importing.');
+    const author = (await getAuthorName()).trim();
+    const myName = author.toLowerCase();
+    if (share && !author) throw new Error('Add your name first (Connect, top right) before sharing.');
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+    const failed = [];
+    for (const item of incoming) {
+      try {
+        const recordId = await importOne(item);
+        if (share && recordId) await team.shareMine(recordId, author);
+      } catch (error) {
+        failed.push({ title: item.title || 'Untitled', message: error && error.message ? error.message : String(error) });
+      }
+    }
+
+    // Saves one parsed file as yours and returns its record id.
+    async function importOne(item) {
+      const records = await team.findByContentId(item.id);
+      const mine = records.find((r) => (r.fields || {})[team.FIELDS.owner] === ownerId && !(r.fields || {})[team.FIELDS.removed]);
+      if (mine) {
+        const remoteTime = Date.parse((mine.fields || {})[team.FIELDS.updatedAt] || '') || 0;
+        if (timeOf(item) > remoteTime) {
+          await team.updateMine(mine.id, { type: item.type, title: item.title, desc: item.desc, html: item.html, updatedAt: item.updatedAt });
+          updated += 1;
+        } else {
+          skipped += 1;
+        }
+        return mine.id;
+      }
+      const result = await moveOne(item, ownerId, myName);
+      if (result.how === 'matched') skipped += 1; else added += 1;
+      return result.recordId;
+    }
+    if (added || updated || share) await chrome.storage.local.remove(CACHE_KEY);
+    return { added, updated, skipped, failed, total: incoming.length };
   }
 
-  // Writes every saved item into a folder the user picks, for sharing. The
-  // chosen folder is not remembered and does not become the sync folder.
-  async function exportAllToFolder() {
-    if (!supportsFolders()) throw new Error('This browser cannot open folders.');
-    const items = await getItems();
-    if (!items.length) return { written: 0, total: 0, ok: true, folderName: '' };
+  function supportsFolders() {
+    return typeof window.showDirectoryPicker === 'function';
+  }
 
+  // Writes items as .html files into a folder the user picks (a backup or a
+  // hand-off to a teammate). Must run from a click in a normal tab.
+  async function exportToFolder(items) {
+    if (!supportsFolders()) throw new Error('This browser cannot open folders.');
+    if (!items.length) return { written: 0, total: 0, ok: true, folderName: '' };
     const dir = await window.showDirectoryPicker({ id: 'ccbe-my-stuff-export', mode: 'readwrite', startIn: 'documents' });
     const author = await getAuthorName();
     const errors = [];
     let written = 0;
     for (const item of items) {
-      try { await writeFile(dir, item, author); written += 1; } catch (error) { errors.push(error); }
+      try {
+        const handle = await dir.getFileHandle(fileNameFor(item), { create: true });
+        const writable = await handle.createWritable();
+        await writable.write(buildFileContents(item, author));
+        await writable.close();
+        written += 1;
+      } catch (error) {
+        errors.push(error);
+      }
     }
     return { written, total: items.length, ok: errors.length === 0, folderName: dir.name, errors };
   }
 
-  // ---- Public add / remove ----------------------------------------------
-  async function addItem({ type, title, desc, html }) {
-    const id = makeId();
-    const cleanType = TYPES[type] ? type : 'element';
-    const cleanTitle = String(title || '').trim();
-    const item = {
-      id,
-      type: cleanType,
-      title: cleanTitle,
-      desc: String(desc || '').trim(),
-      html: String(html || '').trim(),
-      fileName: `${cleanType}-${slugify(cleanTitle)}-${id}.html`,
-      createdAt: new Date().toISOString(),
-      synced: false
-    };
-    await setItems([item, ...(await getItems())]);
-    const sync = await syncAll().catch(() => ({ ok: false }));
-    return { item, savedToFolder: Boolean(sync.ok && sync.written) };
-  }
-
-  async function updateItem(id, { type, title, desc, html }) {
-    const items = await getItems();
-    const index = items.findIndex((entry) => entry.id === id);
-    if (index === -1) throw new Error('Item not found.');
-    const old = items[index];
-    const cleanType = TYPES[type] ? type : old.type;
-    const cleanTitle = String(title || '').trim() || old.title;
-    const fileName = `${cleanType}-${slugify(cleanTitle)}-${old.id}.html`;
-    const item = {
-      ...old,
-      type: cleanType,
-      title: cleanTitle,
-      desc: String(desc || '').trim(),
-      html: String(html || '').trim(),
-      fileName,
-      updatedAt: new Date().toISOString(),
-      synced: false
-    };
-    items[index] = item;
-    await setItems(items);
-    // A new title/type means a new file name, so the old file goes away.
-    if (fileName !== old.fileName && (await getHandle())) {
-      await setPendingDeletes([...(await getPendingDeletes()), old.fileName]);
-    }
-    const sync = await syncAll().catch(() => ({ ok: false }));
-    return { item, savedToFolder: Boolean(sync.ok && sync.written) };
-  }
-
-  async function removeItem(id) {
-    const items = await getItems();
-    const item = items.find((entry) => entry.id === id);
-    if (!item) return { removed: false };
-    await setItems(items.filter((entry) => entry.id !== id));
-    if (await getHandle()) {
-      await setPendingDeletes([...(await getPendingDeletes()), item.fileName]);
-    }
-    const sync = await syncAll().catch(() => ({ ok: false }));
-    return { removed: true, removedFromFolder: Boolean(sync.ok) };
-  }
-
-  async function countUnsynced() {
-    const [items, pending] = await Promise.all([getItems(), getPendingDeletes()]);
-    return items.filter((item) => !item.synced).length + pending.length;
-  }
-
   window.CCBEMyStuff = {
     ITEMS_KEY,
-    PENDING_DELETES_KEY,
-    FOLDER_NAME,
+    MOVED_KEY,
+    CACHE_KEY,
+    EDITOR_REQUEST_KEY,
     TYPES,
-    getItems,
+    loadItems,
+    getCachedItems,
     addItem,
     updateItem,
     removeItem,
-    supportsFolders,
-    getFolderState,
-    pickFolder,
-    disconnectFolder,
-    syncAll,
-    importFromFolder,
-    importFromOtherFolder,
+    getLocalItems,
+    getUnmovedLocalItems,
+    moveLocalToAirtable,
     importFromFiles,
-    exportAllToFolder,
+    exportToFolder,
+    supportsFolders,
     getAuthorName,
-    setAuthorName,
-    countUnsynced
+    setAuthorName
   };
 })();

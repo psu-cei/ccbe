@@ -1,6 +1,6 @@
 # Team Stuff quick start
 
-**For CEI instructional designers.** Gets you from installed to sharing page templates with the team. You only do this once.
+**For CEI instructional designers.** Gets you from installed to saving your own items in My Stuff and sharing them with the team. You only do this once on each computer.
 
 **Before you start** you need an Airtable account and access to the CEI Chrome Browser Extension base. If you are not sure whether you have access, sign in at <https://airtable.com> and look for the base on your home screen. Send Jaimen your Airtable email address if you need adding.
 
@@ -8,9 +8,9 @@
 
 ## What you are setting up, and why it takes a token
 
-Team Stuff is a shared library inside the CEI Style Guide extension. When a teammate turns on sharing for one of their saved pages or elements, it appears in your Team Stuff panel ready to insert. The library lives in an Airtable base the whole team can reach.
+My Stuff is your own library of saved pages and elements. Team Stuff is the shared one: when a teammate turns on sharing for one of their items, it appears in your Team Stuff panel ready to insert. Since version 1.4.1 both live in the same CEI Airtable base, so your My Stuff is backed up and follows you to any computer where you connect your token.
 
-**Both browsing and sharing need a token.** Airtable has no anonymous access, so the extension needs a personal access token to read the table as well as to write to it. You create it once, paste it into the extension, and forget about it.
+**Both panels need a token.** Airtable has no anonymous access, so the extension needs a personal access token to read the base as well as to write to it. One token covers My Stuff and Team Stuff. You create it once, paste it into the extension, and forget about it.
 
 ---
 
@@ -27,7 +27,7 @@ Team Stuff is a shared library inside the CEI Style Guide extension. When a team
 
 **Check it worked:** open any Canvas page, click Edit, then click the extension icon. Go to **Layouts**, pick one, and click Insert. If it lands in the editor, you are good.
 
-> **Upgrading from 1.3?** Replace your old extension folder with the new one and click **Reload** on its card in `chrome://extensions`. Do not click **Remove**, because that deletes your My Stuff items. Your GitHub token is no longer used.
+> **Upgrading?** Replace your old extension folder with the new one and click **Reload** on its card in `chrome://extensions`. Do not click **Remove**, because that deletes the My Stuff items saved on this computer. After Step 3, My Stuff offers to move those items to Airtable. If you are coming from 1.3, your GitHub token is no longer used.
 
 > **Windows and OneDrive:** keep the folder outside OneDrive, or right-click it and choose **Always keep on this device**. OneDrive's Files On-Demand can make the folder look empty to Chrome, which produces that same "Manifest file is missing" error.
 
@@ -36,6 +36,8 @@ Team Stuff is a shared library inside the CEI Style Guide extension. When a team
 ## Step 2: Create your Airtable token
 
 A token is a long password that lets the extension act as you on this one base. Airtable shows it to you once.
+
+The extension has these steps too: click **Connect** at the top right of the extension, then **Step-by-step instructions for getting your token**. They open in their own window, so you can keep them beside Airtable.
 
 1. Go to <https://airtable.com/create/tokens> and sign in. Click **Create new token**.
 
@@ -59,42 +61,44 @@ A token is a long password that lets the extension act as you on this one base. 
 
 ## Step 3: Connect it to the extension
 
-1. Open the extension and click the **Team Stuff** tab
-2. Click **Connection settings** (also offered on the panel itself while you are not connected)
-3. Paste your token into **Your Airtable token**
-4. Click **Save and test**
+1. Open the extension
+2. Click **Connect** at the top right, next to **Support** (My Stuff and Team Stuff also show a **Connect** button while you are not set up). The **Airtable connection** screen opens.
+3. Type your name under **Your name**. Teammates see it on anything you share.
+4. Paste your token into **Your Airtable token**
+5. Click **Save and test**
 
-You should see **Connected**. The extension checks that the token works, that it can reach the CEI base, and that it has both scopes, so a problem shows up now rather than the first time you try to share.
+Your name and token are one step, and both are required. You should see **Connected as** your name, and the **Connect** button at the top becomes a green circle with the first letter of your name. The extension checks that the token works and that it can reach the CEI base, so a problem shows up now rather than the first time you save something.
 
-The same screen has **Step-by-step instructions** if you need Step 2 again later, and **Remove my token from this browser** if you ever want it gone.
+**Upgrading?** If My Stuff says some items are saved only on this computer, click **Move them to Airtable**. Items you already shared stay shared, and the copy on this computer is kept as a backup.
+
+The same screen has **Remove my token from this browser** if you ever want it gone.
 
 ---
 
-## Step 4: Set your name, then share something
+## Step 4: Share something
 
-1. Go to **My Stuff**, click the yellow **File sharing** button, type your name under **Your name**, and click **Save**. This is the name teammates see on anything you share. If you skip this, the Share button takes you there first.
-2. Back in **My Stuff**, click any saved item
-3. At the bottom, click **Share with the team**
+1. In **My Stuff**, click any saved item. (To add one, click **+ Add Page or Element**; the editor opens in Chrome's side panel next to your page. After you save, **Insert** in the side panel puts it into the page you are editing.)
+2. At the bottom, click **Share with the team**
 
-The button turns green and reads **Shared with the team**. Your item is now a record in the CEI base with your name on it, and everyone else sees it in their Team Stuff panel.
+The button turns green and reads **Shared with the team**. Your item now shows in everyone's Team Stuff panel with your name on it.
 
-Click the button again to stop sharing. It disappears from everyone's Team Stuff; the record stays in Airtable with its Shared box unticked.
+Click the button again to stop sharing. It disappears from everyone's Team Stuff and stays in your My Stuff.
 
 A few things worth knowing:
 
 - **Deleting an item from My Stuff also unshares it.** You do not have to remember both.
-- **Editing a shared item does not push the change.** Sharing takes a snapshot. Toggle it off and on again to publish an update, which also means a teammate's copy never changes under them mid-use.
-- **Renaming then re-sharing updates the same record.** You will not leave duplicates behind.
-- **Nothing is shared unless you turn it on.** My Stuff stays private by default.
+- **Edits reach the team right away.** A shared item and your My Stuff item are the same record, so saving a change updates what teammates see. To keep a teammate's item in a version that will not change, use **Save to My Stuff** on it in Team Stuff. An item you shared before 1.4.1 that is missing from My Stuff shows **Add to My Stuff** instead, which moves that same item into your My Stuff without a copy.
+- **Nothing is shared unless you turn it on.** The extension shows My Stuff only to you.
+- **To share several files at once**, open **Team Stuff** → **Import and export** → **Import and share .html files**. Each file is saved in your My Stuff and shared under your name. **Export Team Stuff to a folder** saves a copy of everything the team has shared.
 - **There is a size limit** of 100,000 characters of HTML per item. The extension tells you if a page is over it.
 
 ---
 
 ## Two things to know before you share anything
 
-**Everyone with access to the base sees everything in it.** The base is private to the CEI team, not public like the old GitHub folder, but every teammate can read, insert, and edit every shared record.
+**Everyone with access to the base can open everything in it.** The base is private to the CEI team, not public like the old GitHub folder, but every teammate can open every record in Airtable, including My Stuff items you have not shared. The extension only shows you your own My Stuff; that is a filter, not a lock.
 
-**Do not share pages containing student names, grades, unpublished course material, or anything else that should not sit in a shared team database.**
+**Do not save pages containing student names, grades, unpublished course material, or anything else that should not sit in a shared team database.**
 
 **Your token is a password.** It is stored only in your own Chrome profile and is not encrypted on disk. Do not paste it into chat, email, or a document. If you think it has leaked, delete it at <https://airtable.com/create/tokens> and make a new one.
 
@@ -108,10 +112,11 @@ A few things worth knowing:
 | "That does not look like an Airtable token" | Airtable tokens start with `pat`. Check you copied the whole thing. |
 | "Airtable rejected the token" | Expired, revoked, or mistyped. Make a new one. |
 | "The token works, but it cannot reach the CEI Chrome Browser Extension base" | The base was not added under **Access** in Step 2, or you have not been added to the base. Redo Step 2 or ask Jaimen. |
-| "Connected, read only" | The token is missing `data.records:write`. You can browse but not share. Make a new token with both scopes. |
+| "Connected, read only" | The token is missing `data.records:write`. You can browse but not save or share. Make a new token with both scopes. |
 | "The Airtable table is missing a field…" | The table's columns have been changed. Tell Jaimen; nothing you can fix on your end. |
 | "Airtable rate limit reached" | Rare. Try again later. |
-| "Add your name first" | Step 4, part 1: the name lives under **File sharing** in My Stuff. |
+| "Add your name first" or "Add your name to finish setup" | Click **Connect** at the top right, type your name, and click **Save**. |
+| "Saved only on this computer" in My Stuff | Items from before 1.4.1. Click **Move them to Airtable**. |
 | "Showing a saved copy from…" | Airtable could not be reached, so the panel shows what it fetched last time. Check your connection and click **Check again**. |
 | Team Stuff is empty | Click **Check again**. If it stays empty, nobody has shared anything yet. |
 | Insert does nothing | You need a Canvas page open **in edit mode** in the active tab. |

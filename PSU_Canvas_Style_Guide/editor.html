@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add to My Stuff — CEI Style Guide</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="my-stuff.css">
+</head>
+<body class="ms-folder-page ms-editor-page">
+  <main class="ms-editor-wrap">
+    <h1 id="editorHeading">Add to My Stuff</h1>
+    <p id="editorIntro" class="ms-folder-intro">Saved to your My Stuff in the CEI Airtable base. Only you see it in the extension until you share it with the team. People with access to the base can open it in Airtable, so never save student names, grades, or anything else private.</p>
+    <div class="ms-folder-status" id="editorConnState" hidden><span id="editorConnText"></span></div>
+
+    <form id="editorForm" class="ms-editor-grid" novalidate>
+      <div class="layout-options-card ms-editor-fields">
+        <div class="ms-form-row">
+          <div class="ms-field">
+            <label for="editorType">Type</label>
+            <select id="editorType">
+              <option value="page">Page</option>
+              <option value="element" selected>Element</option>
+            </select>
+          </div>
+          <div class="ms-field">
+            <label for="editorTitle">Title <span class="ms-required" aria-hidden="true">*</span></label>
+            <input id="editorTitle" type="text" maxlength="80" required autocomplete="off" placeholder="e.g., Weekly Checklist">
+          </div>
+        </div>
+        <div class="ms-field">
+          <label for="editorDesc">Description</label>
+          <textarea id="editorDesc" rows="2" maxlength="200" placeholder="What is this for?"></textarea>
+        </div>
+        <div class="ms-field ms-editor-html">
+          <label for="editorHtml">HTML <span class="ms-required" aria-hidden="true">*</span></label>
+          <textarea id="editorHtml" class="ms-code" required spellcheck="false" aria-describedby="editorHtmlHint" placeholder="&lt;div style=&quot;...&quot;&gt;...&lt;/div&gt;"></textarea>
+          <span class="ms-hint" id="editorHtmlHint">Use inline CSS. Canvas removes &lt;script&gt; tags and most &lt;style&gt; blocks.</span>
+        </div>
+        <p id="editorError" class="ms-form-error" role="alert" hidden></p>
+        <div class="options-insert-row">
+          <button id="editorSave" class="layout-insert-button" type="submit">Save</button>
+          <button id="editorInsert" class="layout-insert-button" type="button" aria-label="Insert into Canvas" hidden>Insert</button>
+          <button id="editorNew" class="options-copy-button" type="button" hidden>Add another</button>
+          <button id="editorClose" class="options-copy-button" type="button">Close</button>
+        </div>
+        <p id="editorStatus" class="ms-folder-message" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="layout-options-card ms-editor-preview">
+        <h2 class="ms-editor-preview-label" id="editorPreviewLabel">Preview</h2>
+        <iframe id="editorPreview" class="layout-preview-frame" sandbox="allow-scripts allow-forms allow-popups" title="Preview of the HTML" aria-labelledby="editorPreviewLabel"></iframe>
+        <p class="ms-hint">To put an item into a Canvas page, select the extension's icon and use Insert in My Stuff.</p>
+      </div>
+    </form>
+  </main>
+  <script src="team-stuff-store.js"></script>
+  <script src="my-stuff-store.js"></script>
+  <script src="canvas-insert.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
