@@ -40,14 +40,15 @@
       </ul>
     </div>
 
+    <button id="airtableConnectButton" class="cei-connect-button" type="button" aria-label="Connect to Airtable for My Stuff and Team Stuff">Connect</button>
   </header>
   <div class="psu-header-rule" aria-hidden="true"></div>
 
   <main>
     <div class="panel-controls cei-tab-navigation" role="tablist" aria-label="Style guide panels">
-      <button class="panel-tab my-stuff-tab" type="button" role="tab" aria-selected="false" data-panel="4">My Stuff</button>
+      <button class="panel-tab my-stuff-tab is-active" type="button" role="tab" aria-selected="true" data-panel="4">My Stuff</button>
       <button class="panel-tab team-stuff-tab" type="button" role="tab" aria-selected="false" data-panel="5">Team Stuff</button>
-      <button class="panel-tab is-active" type="button" role="tab" aria-selected="false" data-panel="1">Layouts</button>
+      <button class="panel-tab" type="button" role="tab" aria-selected="false" data-panel="1">Layouts</button>
       <button class="panel-tab" type="button" role="tab" aria-selected="false" data-panel="2">Elements</button>
       <button class="panel-tab" type="button" role="tab" aria-selected="false" data-panel="3">Assets</button>
       <button class="panel-tab" type="button" role="tab" aria-selected="false" data-panel="0">Search</button>
@@ -609,9 +610,19 @@
             <div class="ms-toolbar">
               <button id="myStuffAddButton" class="layout-insert-button" type="button">+ Add Page or Element</button>
             </div>
-            <div class="ms-folder-status" id="myStuffFolderStatus">
-              <span id="myStuffFolderText">Checking storage…</span>
-              <button id="myStuffFolderButton" class="ms-link-button" type="button">Folder settings</button>
+            <div class="ts-status" id="myStuffStatus">
+              <span id="myStuffStatusText">Checking My Stuff…</span>
+              <button id="myStuffToolsButton" class="ms-link-button" type="button">Import and export</button>
+            </div>
+            <div class="ms-empty" id="myStuffConnectPrompt" hidden>
+              <h2>Set up My Stuff and Team Stuff</h2>
+              <p id="myStuffConnectText">My Stuff is saved in the CEI Airtable base, so it is backed up and shows on every computer you use. Add your name and Airtable token once; they work for Team Stuff too.</p>
+              <button id="myStuffConnectPromptButton" class="layout-insert-button" type="button">Connect</button>
+              <p><button class="ts-help-link" type="button" data-token-help>Step-by-step instructions for getting your token</button></p>
+            </div>
+            <div class="ms-local-notice" id="myStuffLocalNotice" hidden>
+              <p id="myStuffLocalText"></p>
+              <button id="myStuffMoveButton" class="layout-insert-button" type="button">Move them to Airtable</button>
             </div>
             <div class="ms-filters">
               <div class="panel-search">
@@ -643,47 +654,30 @@
             </div>
           </div>
 
-          <div id="myStuffAddView" class="layout-options-view" hidden>
-            <button id="myStuffAddBack" class="layout-back-button" type="button">← Back to My Stuff</button>
-            <div class="layout-options-card">
-              <div class="ms-form-head">
-                <h2 id="myStuffFormHeading">Add to My Stuff</h2>
-                <button id="myStuffSharingButton" class="options-copy-button" type="button">File sharing</button>
+          <div id="myStuffToolsView" class="layout-options-view" hidden>
+            <button id="myStuffToolsBack" class="layout-back-button" type="button">← Back to My Stuff</button>
+            <div class="layout-options-card" id="msLocalCard" hidden>
+              <h2>Items saved on this computer</h2>
+              <p class="ms-folder-intro">Before version 1.4.1, My Stuff was saved in this Chrome profile. Move those items to Airtable so they are backed up and show on every computer you use. The copy on this computer is kept as a backup.</p>
+              <div class="ms-folder-status" id="msLocalStatus" data-state="prompt"><span id="msLocalText">Checking…</span></div>
+              <div class="ms-folder-actions">
+                <button id="msMoveButton" class="layout-insert-button" type="button">Move them to Airtable</button>
+                <button id="msExportLocalButton" class="options-copy-button" type="button">Export this computer's copy as .html files…</button>
               </div>
-              <p id="myStuffFormIntro">Only you can see these. They're saved in your Chrome profile (and your my-stuff folder, if connected).</p>
-              <form id="myStuffForm" novalidate>
-                <div class="ms-form-row">
-                  <div class="ms-field">
-                    <label for="myStuffType">Type</label>
-                    <select id="myStuffType">
-                      <option value="page">Page</option>
-                      <option value="element" selected>Element</option>
-                    </select>
-                  </div>
-                  <div class="ms-field">
-                    <label for="myStuffTitle">Title <span class="ms-required" aria-hidden="true">*</span></label>
-                    <input id="myStuffTitle" type="text" maxlength="80" required autocomplete="off" placeholder="e.g., Weekly Checklist">
-                  </div>
-                </div>
-                <div class="ms-field">
-                  <label for="myStuffDesc">Description</label>
-                  <textarea id="myStuffDesc" rows="2" maxlength="200" placeholder="What is this for?"></textarea>
-                </div>
-                <div class="ms-field">
-                  <label for="myStuffHtml">HTML <span class="ms-required" aria-hidden="true">*</span></label>
-                  <textarea id="myStuffHtml" class="ms-code" rows="8" required spellcheck="false" placeholder="&lt;div style=&quot;...&quot;&gt;...&lt;/div&gt;"></textarea>
-                  <span class="ms-hint">Use inline CSS. Canvas removes &lt;script&gt; tags and most &lt;style&gt; blocks.</span>
-                </div>
-                <div class="layout-preview-wrap">
-                  <span class="layout-preview-label">Preview</span>
-                  <iframe id="myStuffFormPreview" class="layout-preview-frame" sandbox="allow-scripts allow-forms allow-popups" title="My Stuff preview"></iframe>
-                </div>
-                <p id="myStuffFormError" class="ms-form-error" role="alert" hidden></p>
-                <div class="options-insert-row">
-                  <button id="myStuffSaveButton" class="layout-insert-button" type="submit">Save</button>
-                  <button id="myStuffCancelButton" class="options-copy-button" type="button">Cancel</button>
-                </div>
-              </form>
+              <p id="msLocalMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
+              <ul id="msLocalFailures" class="ms-failures" hidden></ul>
+            </div>
+            <div class="layout-options-card">
+              <h2>Import and export</h2>
+              <p class="ms-share-intro">Import <code>.html</code> files into your My Stuff, for example files from an old my-stuff folder or files a teammate sent you. If you already have an item, the newer copy wins. Export writes your My Stuff items as <code>.html</code> files into a folder you choose.</p>
+              <div class="ms-folder-actions">
+                <button id="msImportButton" class="layout-insert-button" type="button">Import .html files…</button>
+                <button id="msExportButton" class="options-copy-button" type="button">Export My Stuff to a folder…</button>
+              </div>
+              <input id="msFileInput" type="file" accept=".html,.htm" multiple hidden>
+              <p id="msShareMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
+              <ul id="msImportFailures" class="ms-failures" hidden></ul>
+              <p class="ms-share-note" id="msPopupNote">If the extension closes while you are choosing files or a folder, <button id="msToolsWindowLink" class="ms-link-button ms-inline-link" type="button">open Import and export in its own window</button> and try again there.</p>
             </div>
           </div>
 
@@ -705,24 +699,8 @@
               </div>
               <div class="ms-share-toggle-row">
                 <button id="myStuffShareToggle" class="ms-share-toggle" type="button" aria-pressed="false">Share with the team</button>
-                <p id="myStuffShareNote" class="ms-share-note">Puts a copy in the team's Airtable base. Everyone with access to the base can see and insert it.</p>
+                <p id="myStuffShareNote" class="ms-share-note">Lists this item in Team Stuff. Everyone with access to the base can see and insert it.</p>
               </div>
-            </div>
-          </div>
-          <div id="myStuffSharingView" class="layout-options-view" hidden>
-            <button id="myStuffSharingBack" class="layout-back-button" type="button">← Back to My Stuff</button>
-            <div class="layout-options-card">
-              <h2>File Sharing</h2>
-              <div id="myStuffSharingSettings"></div>
-            </div>
-          </div>
-
-          <div id="myStuffFolderView" class="layout-options-view" hidden>
-            <button id="myStuffFolderBack" class="layout-back-button" type="button">← Back to My Stuff</button>
-            <div class="layout-options-card">
-              <h2>My Stuff folder</h2>
-              <div id="myStuffFolderSettings"></div>
-              <p class="ms-folder-note">Folder picker not opening? <a href="#" id="myStuffFolderTabLink">Open folder settings in a tab</a>.</p>
             </div>
           </div>
         </section>
@@ -731,12 +709,13 @@
           <div id="teamStuffMainView">
             <div class="ts-status" id="teamStuffStatus">
               <span id="teamStuffStatusText">Checking Team Stuff…</span>
-              <button id="teamStuffSettingsButton" class="ms-link-button" type="button">Connection settings</button>
+              <button id="teamStuffToolsButton" class="ms-link-button" type="button">Import and export</button>
             </div>
             <div class="ms-empty" id="teamStuffConnectPrompt" hidden>
-              <h2>Connect to Airtable</h2>
-              <p>Team Stuff lives in a shared CEI Airtable base. Add your Airtable token once and everything the team has shared shows up here.</p>
-              <button id="teamStuffConnectPromptButton" class="layout-insert-button" type="button">Connection settings</button>
+              <h2>Set up My Stuff and Team Stuff</h2>
+              <p id="teamStuffConnectText">Team Stuff lives in a shared CEI Airtable base. Add your name and Airtable token once and everything the team has shared shows up here.</p>
+              <button id="teamStuffConnectPromptButton" class="layout-insert-button" type="button">Connect</button>
+              <p><button class="ts-help-link" type="button" data-token-help>Step-by-step instructions for getting your token</button></p>
             </div>
             <div class="ms-filters">
               <div class="panel-search">
@@ -766,6 +745,22 @@
             </div>
           </div>
 
+          <div id="teamStuffToolsView" class="layout-options-view" hidden>
+            <button id="teamStuffToolsBack" class="layout-back-button" type="button">← Back to Team Stuff</button>
+            <div class="layout-options-card">
+              <h2>Import and export</h2>
+              <p class="ms-share-intro">Import <code>.html</code> files to share them with the team. Each file is saved in your My Stuff and listed in Team Stuff under your name. A file that matches a teammate's item never changes theirs; it is added as a new item of yours. Export writes every Team Stuff item as an <code>.html</code> file into a folder you choose.</p>
+              <div class="ms-folder-actions">
+                <button id="tsImportButton" class="layout-insert-button" type="button">Import and share .html files…</button>
+                <button id="tsExportButton" class="options-copy-button" type="button">Export Team Stuff to a folder…</button>
+              </div>
+              <input id="tsFileInput" type="file" accept=".html,.htm" multiple hidden>
+              <p id="tsShareMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
+              <ul id="tsImportFailures" class="ms-failures" hidden></ul>
+              <p class="ms-share-note">If the extension closes while you are choosing files or a folder, <button id="tsToolsWindowLink" class="ms-link-button ms-inline-link" type="button">open Import and export in its own window</button> and try again there.</p>
+            </div>
+          </div>
+
           <div id="teamStuffDetailView" class="layout-options-view" hidden>
             <button id="teamStuffDetailBack" class="layout-back-button" type="button">← Back to Team Stuff</button>
             <div class="layout-options-card">
@@ -787,11 +782,18 @@
           <div id="teamStuffSettingsView" class="layout-options-view" hidden>
             <button id="teamStuffSettingsBack" class="layout-back-button" type="button">← Back to Team Stuff</button>
             <div class="layout-options-card">
-              <h2>Team Stuff connection</h2>
-              <p class="ms-folder-intro">Shared pages and elements are saved in a CEI Airtable base, so the whole team sees the same list. To show and share them, this extension needs your own Airtable <strong>token</strong>.</p>
+              <h2>Airtable connection</h2>
+              <p class="ms-folder-intro">My Stuff and Team Stuff are saved in a CEI Airtable base. To show and save them, this extension needs your name and your own Airtable <strong>token</strong>. You set both once, and they work for both.</p>
+              <p class="ts-help-link-row"><button id="teamStuffTokenHelp" class="ts-help-link" type="button" data-token-help>Step-by-step instructions for getting your token</button> <span class="ms-share-note">Opens in its own window.</span></p>
               <div class="ms-folder-status ms-folder-status-large" id="teamStuffConnState"><span id="teamStuffConnText">Checking…</span></div>
 
-              <label class="ms-share-label" for="teamStuffToken">Your Airtable token</label>
+              <label class="ms-share-label" for="teamStuffName">Your name <span class="ms-required" aria-hidden="true">*</span></label>
+              <p class="ms-share-note" id="teamStuffNameHint">Teammates see it on anything you share. Stored only on this computer.</p>
+              <div class="ms-share-row">
+                <input id="teamStuffName" type="text" maxlength="60" required autocomplete="name" placeholder="e.g. Jaimen" aria-describedby="teamStuffNameHint">
+              </div>
+
+              <label class="ms-share-label" for="teamStuffToken">Your Airtable token <span class="ms-required" aria-hidden="true">*</span></label>
               <p class="ms-share-note" id="teamStuffTokenHint">Paste it here. It starts with "pat". To replace a saved token, paste the new one.</p>
               <div class="ms-share-row">
                 <input id="teamStuffToken" type="password" placeholder="pat..." autocomplete="off" spellcheck="false" aria-describedby="teamStuffTokenHint">
@@ -801,49 +803,11 @@
               <div class="ms-folder-actions">
                 <button id="teamStuffConnect" class="layout-insert-button" type="button">Save and test</button>
                 <button id="teamStuffDisconnect" class="options-copy-button ms-danger" type="button" hidden>Remove my token from this browser</button>
-                <button id="teamStuffOpenTable" class="options-copy-button" type="button">Open the table in Airtable</button>
+                <button id="teamStuffOpenTable" class="options-copy-button" type="button">Open my records in Airtable</button>
               </div>
               <p id="teamStuffConnMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
 
-              <details class="ts-token-help">
-                <summary>Step-by-step instructions for getting your token</summary>
-                <p class="ts-help-callout"><strong>What's a token?</strong> Think of it as a key card that Airtable makes for you. It lets this extension into one base, as you, and nowhere else. Airtable records your name on whatever you save. Your token stays in this Chrome profile on this computer, so set it up once on each computer you use. Treat it like a password and don't share it.</p>
-                <ol class="ts-steps">
-                  <li>
-                    <strong>Open Airtable's token page</strong>
-                    <p><a href="https://airtable.com/create/tokens" target="_blank" rel="noopener">Go to airtable.com/create/tokens</a>. It opens in a new tab; come back to this panel when you have the token. If Airtable asks you to sign in, use your Penn State account, the one that can open the <span class="ts-base-name">CEI Chrome Browser Extension</span> base.</p>
-                  </li>
-                  <li>
-                    <strong>Select "Create new token"</strong>
-                    <p>It's the blue button near the top right of the page. A form opens with three parts: Name, Access and Scopes.</p>
-                  </li>
-                  <li>
-                    <strong>Name: type <code>ccbe-airtable</code></strong>
-                    <p>Any name works. Airtable shows it in a record's revision history, so a clear name helps.</p>
-                  </li>
-                  <li>
-                    <strong>Access: add the <span class="ts-base-name">CEI Chrome Browser Extension</span> base</strong>
-                    <p>Select <strong>Add a base</strong>, then pick <strong class="ts-base-name">CEI Chrome Browser Extension</strong> from the list. Don't select "Add all resources". This extension only needs the one base. If the base is not in the list, you have not been added to it yet; ask Jaimen.</p>
-                  </li>
-                  <li>
-                    <strong>Scopes: add two</strong>
-                    <p>Select <strong>Add a scope</strong> and pick <code>data.records:read</code> (see the data in records). Select <strong>Add a scope</strong> again and pick <code>data.records:write</code> (create, edit and delete records). Those two are all it needs.</p>
-                  </li>
-                  <li>
-                    <strong>Check the form, then select "Create token"</strong>
-                    <p>Before you select it, the form should show three things: the name <code>ccbe-airtable</code>, one base under Access (<span class="ts-base-name">CEI Chrome Browser Extension</span>), and the two scopes <code>data.records:read</code> and <code>data.records:write</code>. If anything is missing, fix it first; the token cannot be changed after it is created.</p>
-                  </li>
-                  <li>
-                    <strong>Copy the token</strong>
-                    <p>Airtable shows the token one time only. It's a long string of letters and numbers that starts with <code>pat</code>. Copy it before you close that window. If you lose it, come back to step 1 and make a new one.</p>
-                  </li>
-                  <li>
-                    <strong>Paste it in the box above and select "Save and test"</strong>
-                    <p>You're set when you see "Connected. Team Stuff is ready, and you can share items from My Stuff."</p>
-                  </li>
-                </ol>
-              </details>
-              <p class="ms-folder-note">The token is stored only in this Chrome profile and is sent only to Airtable. It is not encrypted on disk, so treat it like a password: do not paste it into chat, email, or a document. Everyone with access to the CEI base can see what you share, so never share pages with student names, grades, or anything else private.</p>
+              <p class="ms-folder-note">The token is stored only in this Chrome profile and is sent only to Airtable. It is not encrypted on disk, so treat it like a password: do not paste it into chat, email, or a document. Everyone with access to the CEI base can open what is saved there, including My Stuff, so never save pages with student names, grades, or anything else private.</p>
             </div>
           </div>
         </section>
@@ -856,11 +820,13 @@
   <script src="general-icon-library.js"></script>
   <script src="icon-banners-icon-library.js"></script>
   <script src="fill-icons-icon-library.js"></script>
+  <script src="canvas-insert.js"></script>
   <script src="popup.js"></script>
-  <script src="my-stuff-store.js"></script>
-  <script src="my-stuff-folder.js"></script>
-  <script src="my-stuff.js"></script>
   <script src="team-stuff-store.js"></script>
+  <script src="my-stuff-store.js"></script>
+  <script src="my-stuff.js"></script>
+  <script src="my-stuff-tools.js"></script>
   <script src="team-stuff.js"></script>
+  <script src="team-stuff-tools.js"></script>
 </body>
 </html>

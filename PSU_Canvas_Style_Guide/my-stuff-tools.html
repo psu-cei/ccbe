@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Stuff: import and export — CEI Style Guide</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="my-stuff.css">
+</head>
+<body class="ms-folder-page">
+  <main class="ms-folder-wrap">
+    <div class="layout-options-card" id="msLocalCard" hidden>
+      <h1>Items saved on this computer</h1>
+      <p class="ms-folder-intro">Before version 1.4.1, My Stuff was saved in this Chrome profile. Move those items to Airtable so they are backed up and show on every computer you use. The copy on this computer is kept as a backup.</p>
+      <div class="ms-folder-status ms-folder-status-large" id="msLocalStatus" data-state="prompt"><span id="msLocalText">Checking…</span></div>
+      <div class="ms-folder-actions">
+        <button id="msMoveButton" class="layout-insert-button" type="button">Move them to Airtable</button>
+        <button id="msExportLocalButton" class="options-copy-button" type="button">Export this computer's copy as .html files…</button>
+      </div>
+      <p id="msLocalMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
+      <ul id="msLocalFailures" class="ms-failures" hidden></ul>
+    </div>
+
+    <div class="layout-options-card" id="msToolsCard">
+      <h1>Import and export</h1>
+      <p class="ms-share-intro">Import <code>.html</code> files into your My Stuff, for example files from an old my-stuff folder or files a teammate sent you. If you already have an item, the newer copy wins. Export writes your My Stuff items as <code>.html</code> files into a folder you choose.</p>
+      <div class="ms-folder-actions">
+        <button id="msImportButton" class="layout-insert-button" type="button">Import .html files…</button>
+        <button id="msExportButton" class="options-copy-button" type="button">Export My Stuff to a folder…</button>
+      </div>
+      <input id="msFileInput" type="file" accept=".html,.htm" multiple hidden>
+      <p id="msShareMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
+      <ul id="msImportFailures" class="ms-failures" hidden></ul>
+    </div>
+    <div class="layout-options-card" id="tsToolsCard" hidden>
+      <h1>Team Stuff: import and export</h1>
+      <p class="ms-share-intro">Import <code>.html</code> files to share them with the team. Each file is saved in your My Stuff and listed in Team Stuff under your name. A file that matches a teammate's item never changes theirs; it is added as a new item of yours. Export writes every Team Stuff item as an <code>.html</code> file into a folder you choose.</p>
+      <div class="ms-folder-actions">
+        <button id="tsImportButton" class="layout-insert-button" type="button">Import and share .html files…</button>
+        <button id="tsExportButton" class="options-copy-button" type="button">Export Team Stuff to a folder…</button>
+      </div>
+      <input id="tsFileInput" type="file" accept=".html,.htm" multiple hidden>
+      <p id="tsShareMessage" class="ms-folder-message" role="status" aria-live="polite"></p>
+      <ul id="tsImportFailures" class="ms-failures" hidden></ul>
+    </div>
+  </main>
+  <script src="team-stuff-store.js"></script>
+  <script src="my-stuff-store.js"></script>
+  <script src="my-stuff-tools.js"></script>
+  <script src="team-stuff-tools.js"></script>
+</body>
+</html>

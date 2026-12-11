@@ -16,7 +16,8 @@
   if (!store || !mainView) return;
 
   const statusText = $('teamStuffStatusText');
-  const settingsButton = $('teamStuffSettingsButton');
+  const headerConnect = $('airtableConnectButton');
+  const toolsView = $('teamStuffToolsView');
   const searchInput = $('teamStuffSearch');
   const authorFilter = $('teamStuffAuthorFilter');
   const grid = $('teamStuffGrid');
@@ -36,6 +37,7 @@
   const connState = $('teamStuffConnState');
   const connText = $('teamStuffConnText');
   const tokenInput = $('teamStuffToken');
+  const nameInput = $('teamStuffName');
   const connectButton = $('teamStuffConnect');
   const disconnectButton = $('teamStuffDisconnect');
   const openTableButton = $('teamStuffOpenTable');
@@ -64,6 +66,7 @@
     mainView.hidden = name !== 'main';
     detailView.hidden = name !== 'detail';
     settingsView.hidden = name !== 'settings';
+    if (toolsView) toolsView.hidden = name !== 'tools';
     window.scrollTo({ top: 0 });
   }
 
@@ -158,6 +161,27 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => { detailPreview.srcdoc = previewDoc(item.html); }, 60);
     showView('detail');
+    paintSaveButton(item);
+  }
+
+  // Your own shared items need no copy. 'mine' is already in your My Stuff;
+  // 'claimable' was shared under your name before 1.4.1 and has no owner, so
+  // Save claims that same record instead of copying it.
+  async function ownership(item) {
+    const ownerId = await store.getOwnerId().catch(() => '');
+    if (item.owner) return item.owner === ownerId ? 'mine' : 'other';
+    const myName = window.CCBEMyStuff ? (await window.CCBEMyStuff.getAuthorName()).trim().toLowerCase() : '';
+    return myName && item.author.trim().toLowerCase() === myName ? 'claimable' : 'other';
+  }
+
+  async function paintSaveButton(item) {
+    if (!saveButton) return;
+    saveButton.hidden = false;
+    saveButton.textContent = 'Save to My Stuff';
+    const how = await ownership(item);
+    if (selectedRecordId !== item.recordId) return;
+    saveButton.hidden = how === 'mine';
+    if (how === 'claimable') saveButton.textContent = 'Add to My Stuff';
   }
 
   // ---- Loading ----------------------------------------------------------
@@ -174,10 +198,20 @@
     }
   }
 
+  // Setup is one step: a name and a token, saved together on the
+  // connection screen. The name lives with My Stuff (shared items carry it).
+  async function getName() {
+    return window.CCBEMyStuff ? window.CCBEMyStuff.getAuthorName() : '';
+  }
+
+  async function isSetUp() {
+    return Boolean((await store.getToken()) && (await getName()).trim());
+  }
+
   async function load({ force = false } = {}) {
-    if (!(await store.getToken())) {
+    if (!(await isSetUp())) {
       items = [];
-      statusText.textContent = 'Not connected to Airtable.';
+      statusText.textContent = (await store.getToken()) ? 'Add your name to finish setup.' : 'Not connected to Airtable.';
       showConnectPrompt(true);
       return;
     }
@@ -215,40 +249,92 @@
 
   // ---- Settings ---------------------------------------------------------
   async function renderSettings() {
-    const [token, identity] = await Promise.all([store.getToken(), store.getIdentity()]);
+    const [token, identity, name] = await Promise.all([store.getToken(), store.getIdentity(), getName()]);
     const connected = Boolean(token && identity);
     const readOnly = connected && identity.canWrite === false;
-    connState.dataset.state = readOnly ? 'prompt' : (connected ? 'granted' : 'none');
+    connState.dataset.state = readOnly || (connected && !name) ? 'prompt' : (connected ? 'granted' : 'none');
+    if (document.activeElement !== nameInput) nameInput.value = name;
     if (!connected) {
-      connText.textContent = 'Not connected. Team Stuff needs your Airtable token before it can show or share anything.';
+      connText.textContent = 'Not set up. Add your name and your Airtable token, then select Save and test. You only do this once on each computer.';
+    } else if (!name) {
+      connText.textContent = 'Your token is connected. Add your name and select Save to finish setup.';
     } else if (readOnly) {
-      connText.textContent = 'Connected, read only. Your token can show Team Stuff but is missing the data.records:write scope, so you cannot share. Create a new token with both scopes.';
+      connText.textContent = 'Connected, read only. Your token can show items but is missing the data.records:write scope, so you cannot save or share. Create a new token with both scopes.';
     } else {
-      const whoText = identity.email ? ` as ${identity.email}` : '';
-      connText.textContent = `Connected${whoText}. You can browse Team Stuff and share your own items; shared items carry the name set in My Stuff.`;
+      connText.textContent = `Connected as ${name}. My Stuff and Team Stuff are ready. Items you share show this name.`;
     }
     disconnectButton.hidden = !connected;
-    connectButton.textContent = connected ? 'Replace and test' : 'Save and test';
+    // Once connected, the button saves a changed name; a pasted token is
+    // tested and replaces the saved one.
+    connectButton.textContent = connected ? 'Save' : 'Save and test';
     tokenInput.value = '';
-    tokenInput.placeholder = connected ? 'A token is saved in this browser' : 'pat...';
+    tokenInput.placeholder = connected ? 'A token is saved. Paste a new one only to replace it.' : 'pat...';
   }
 
-  async function openSettings() {
+  // My Stuff shares this connection screen. returnPanel says which panel
+  // the Back button goes to (4 = My Stuff); without it, Back stays here.
+  let returnPanel = null;
+  const settingsBackLabel = settingsBack.textContent;
+
+  async function openSettings({ returnPanel: from = null } = {}) {
+    returnPanel = from;
+    const fromTab = from === null ? null : document.querySelector(`.panel-tab[data-panel="${from}"]`);
+    settingsBack.textContent = fromTab ? `← Back to ${fromTab.textContent.trim()}` : settingsBackLabel;
     say('');
     await renderSettings();
+    if (typeof showPanel === 'function') {
+      const onTeam = document.querySelector('.panel-tab.is-active[data-panel="5"]');
+      if (!onTeam) showPanel(5);
+    }
     showView('settings');
   }
 
+  function leaveSettings() {
+    if (returnPanel !== null && typeof showPanel === 'function') {
+      const panel = returnPanel;
+      returnPanel = null;
+      showView('main');
+      showPanel(panel);
+      return;
+    }
+    showView('main');
+  }
+
   async function handleConnect() {
+    const name = nameInput.value.trim();
+    if (!name) {
+      say('Add your name first. Teammates see it on anything you share.', true);
+      nameInput.focus();
+      return;
+    }
+    const hasNewToken = Boolean(tokenInput.value.trim());
+    const alreadyConnected = Boolean((await store.getToken()) && (await store.getIdentity()));
+    if (!hasNewToken && !alreadyConnected) {
+      say('Paste your Airtable token too. The step-by-step instructions above show how to get one.', true);
+      tokenInput.focus();
+      return;
+    }
     connectButton.disabled = true;
-    say('Checking the token with Airtable…');
     try {
+      // Name only: the saved token stays as it is.
+      if (!hasNewToken) {
+        await window.CCBEMyStuff.setAuthorName(name);
+        say(`Saved. You are set up as ${name}.`);
+        await renderSettings();
+        await load({ force: true });
+        if (window.CCBEMyStuffUI) window.CCBEMyStuffUI.reload();
+        return;
+      }
+      say('Checking the token with Airtable…');
       const result = await store.connect(tokenInput.value);
+      // Save the name only once the token is proven, so setup is all or nothing.
+      await window.CCBEMyStuff.setAuthorName(name);
       say(result.canWrite === false
-        ? 'Connected, but this token can only read. Sharing will not work until you create a token with data.records:write.'
-        : 'Connected. Team Stuff is ready, and you can share items from My Stuff.', result.canWrite === false);
+        ? 'Connected, but this token can only read. Saving and sharing will not work until you create a token with data.records:write.'
+        : `Connected as ${name}. My Stuff and Team Stuff are ready.`, result.canWrite === false);
       await renderSettings();
       await load({ force: true });
+      if (window.CCBEMyStuffUI) window.CCBEMyStuffUI.reload();
     } catch (error) {
       say(error && error.message ? error.message : String(error), true);
       await renderSettings();
@@ -263,6 +349,7 @@
     await renderSettings();
     items = [];
     await load();
+    if (window.CCBEMyStuffUI) window.CCBEMyStuffUI.reload();
   }
 
   // ---- Actions ----------------------------------------------------------
@@ -279,18 +366,31 @@
     notify(`${item.title} HTML copied to the clipboard.`, false);
   }
 
-  // Optional: keeps a private copy so it survives the teammate unsharing it.
+  // A teammate's item: keeps your own private copy, so it survives the
+  // teammate unsharing it; their name stays on it as "from <name>". Your own
+  // pre-1.4.1 shared item is claimed instead of copied (see ownership()).
   async function handleSave() {
     const item = selectedItem();
     if (!item || !window.CCBEMyStuff) return;
     saveButton.disabled = true;
     try {
+      const how = await ownership(item);
+      if (how !== 'other') {
+        if (how === 'claimable') await store.updateMine(item.recordId, {}, { claim: true });
+        item.owner = await store.getOwnerId();
+        saveButton.hidden = true;
+        if (window.CCBEMyStuffUI) window.CCBEMyStuffUI.reload();
+        notify(`${item.title} is in your My Stuff. It is still shared with the team.`, false);
+        return;
+      }
       await window.CCBEMyStuff.addItem({
         type: item.type,
         title: item.title,
         desc: item.desc,
-        html: item.html
+        html: item.html,
+        author: item.author
       });
+      if (window.CCBEMyStuffUI) window.CCBEMyStuffUI.reload();
       notify(`${item.title} saved to My Stuff.`, false);
     } catch (error) {
       notify(`Could not save: ${error && error.message ? error.message : error}`, true);
@@ -302,9 +402,55 @@
   // ---- Wiring -----------------------------------------------------------
   if (baseIdText) baseIdText.textContent = store.BASE_ID;
   settingsView.querySelectorAll('.ts-base-name').forEach((el) => { el.textContent = store.BASE_NAME; });
-  settingsButton.addEventListener('click', openSettings);
-  if (connectPromptButton) connectPromptButton.addEventListener('click', openSettings);
-  settingsBack.addEventListener('click', () => showView('main'));
+  if (connectPromptButton) connectPromptButton.addEventListener('click', () => openSettings());
+
+  // Import and export opens inside the popup (team-stuff-tools.js); its own
+  // window is only a fallback for when a file or folder picker closes it.
+  const toolsButton = $('teamStuffToolsButton');
+  if (toolsButton && toolsView) {
+    toolsButton.addEventListener('click', () => {
+      if (window.CCBETeamStuffToolsUI) window.CCBETeamStuffToolsUI.render();
+      showView('tools');
+    });
+    $('teamStuffToolsBack').addEventListener('click', () => { showView('main'); load({ force: true }); });
+    $('tsToolsWindowLink').addEventListener('click', () => {
+      chrome.windows.create({ url: chrome.runtime.getURL('my-stuff-tools.html?scope=team'), type: 'popup', width: 720, height: 820 })
+        .then(() => window.close())
+        .catch(() => chrome.tabs.create({ url: chrome.runtime.getURL('my-stuff-tools.html?scope=team') }));
+    });
+  }
+
+  // Header Connect button (top right, beside Support). It opens this
+  // connection screen from any panel; Back returns to that panel. Once a
+  // token and a name are saved it becomes a green circle with the name's
+  // first letter.
+  async function paintHeaderConnect() {
+    if (!headerConnect) return;
+    const ok = await isSetUp();
+    const name = ok ? (await getName()).trim() : '';
+    // Connected: a green circle with the first letter of the saved name,
+    // like an account avatar. The full name is in the label and tooltip.
+    headerConnect.textContent = ok ? Array.from(name)[0].toUpperCase() : 'Connect';
+    headerConnect.classList.toggle('is-connected', ok);
+    const label = ok
+      ? `Connected as ${name}: Airtable connection for My Stuff and Team Stuff`
+      : 'Connect to Airtable for My Stuff and Team Stuff';
+    headerConnect.setAttribute('aria-label', label);
+    headerConnect.title = ok ? `Connected as ${name}` : '';
+  }
+
+  if (headerConnect) {
+    headerConnect.addEventListener('click', () => {
+      const active = document.querySelector('.panel-tab.is-active');
+      const from = active ? Number(active.dataset.panel) : null;
+      openSettings({ returnPanel: from === 5 ? null : from });
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && (changes[store.TOKEN_KEY] || changes.ccbeMyStuffAuthor)) paintHeaderConnect();
+    });
+    paintHeaderConnect();
+  }
+  settingsBack.addEventListener('click', leaveSettings);
   detailBack.addEventListener('click', () => showView('main'));
   searchInput.addEventListener('input', renderGrid);
   authorFilter.addEventListener('change', renderGrid);
@@ -314,10 +460,20 @@
   if (saveButton) saveButton.addEventListener('click', handleSave);
   connectButton.addEventListener('click', handleConnect);
   disconnectButton.addEventListener('click', handleDisconnect);
-  openTableButton.addEventListener('click', () => chrome.tabs.create({ url: store.tableUrl }));
+  openTableButton.addEventListener('click', () => chrome.tabs.create({ url: store.myRecordsUrl }));
+  // The token steps open in their own small window, so they stay in view
+  // beside Airtable's token page instead of hiding behind another tab. The
+  // popup itself would close as soon as it lost focus.
+  document.querySelectorAll('[data-token-help]').forEach((button) => {
+    button.addEventListener('click', () => {
+      chrome.windows.create({ url: chrome.runtime.getURL('token-help.html'), type: 'popup', width: 640, height: 860 })
+        .catch(() => chrome.tabs.create({ url: chrome.runtime.getURL('token-help.html') }));
+    });
+  });
 
   window.CCBETeamStuffUI = {
     onShow: () => load(),
-    reload: () => load({ force: true })
+    reload: () => load({ force: true }),
+    openSettings
   };
 })();

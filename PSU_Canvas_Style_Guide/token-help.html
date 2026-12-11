@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get your Airtable token — CEI Style Guide</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="my-stuff.css">
+</head>
+<body class="ms-folder-page ts-help-page">
+  <main class="ms-folder-wrap">
+    <div class="layout-options-card">
+      <h1>Get your Airtable token</h1>
+      <p class="ms-folder-intro">My Stuff and Team Stuff are saved in the CEI Airtable base. The extension needs your own Airtable token to reach it. One token covers both. Keep this window beside your browser while you follow the steps.</p>
+
+      <p class="ts-help-callout"><strong>What's a token?</strong> Think of it as a key card that Airtable makes for you. It lets this extension into one base, as you, and nowhere else. Airtable records your name on whatever you save. Your token stays in this Chrome profile on this computer, so set it up once on each computer you use. Treat it like a password and don't share it.</p>
+
+      <ol class="ts-steps">
+        <li>
+          <strong>Open Airtable's token page</strong>
+          <p><a href="https://airtable.com/create/tokens" target="_blank" rel="noopener">Go to airtable.com/create/tokens</a>. It opens in your browser; this window stays open so you can follow along. If Airtable asks you to sign in, use your Penn State account, the one that can open the <span class="ts-base-name">CEI Chrome Browser Extension</span> base.</p>
+        </li>
+        <li>
+          <strong>Select "Create new token"</strong>
+          <p>It's the blue button near the top right of the page. A form opens with three parts: Name, Access and Scopes.</p>
+        </li>
+        <li>
+          <strong>Name: type <code>ccbe-airtable</code></strong>
+          <p>Any name works. Airtable shows it in a record's revision history, so a clear name helps.</p>
+        </li>
+        <li>
+          <strong>Access: add the <span class="ts-base-name">CEI Chrome Browser Extension</span> base</strong>
+          <p>Select <strong>Add a base</strong>, then pick <strong class="ts-base-name">CEI Chrome Browser Extension</strong> from the list. Don't select "Add all resources". This extension only needs the one base. If the base is not in the list, you have not been added to it yet; ask Jaimen.</p>
+        </li>
+        <li>
+          <strong>Scopes: add two</strong>
+          <p>Select <strong>Add a scope</strong> and pick <code>data.records:read</code> (see the data in records). Select <strong>Add a scope</strong> again and pick <code>data.records:write</code> (create, edit and delete records). Those two are all it needs.</p>
+        </li>
+        <li>
+          <strong>Check the form, then select "Create token"</strong>
+          <p>Before you select it, the form should show three things: the name <code>ccbe-airtable</code>, one base under Access (<span class="ts-base-name">CEI Chrome Browser Extension</span>), and the two scopes <code>data.records:read</code> and <code>data.records:write</code>. If anything is missing, fix it first; the token cannot be changed after it is created.</p>
+        </li>
+        <li>
+          <strong>Copy the token</strong>
+          <p>Airtable shows the token one time only. It's a long string of letters and numbers that starts with <code>pat</code>. Copy it before you close Airtable's page. If you lose it, come back to step 1 and make a new one.</p>
+        </li>
+        <li>
+          <strong>Paste it into the extension</strong>
+          <p>Select the extension's icon in the Chrome toolbar, then select <strong>Connect</strong> at the top right. Type your name, paste the token in the box, and select <strong>Save and test</strong>. The button becomes a green circle with the first letter of your name.</p>
+          <p>You're set when you see a message that starts with "Connected."</p>
+        </li>
+      </ol>
+
+      <p class="ms-folder-note">The token is stored only in this Chrome profile and is sent only to Airtable. It is not encrypted on disk, so treat it like a password: do not paste it into chat, email, or a document. Everyone with access to the CEI base can open what is saved there, so never save pages with student names, grades, or anything else private.</p>
+    </div>
+  </main>
+  <script src="team-stuff-store.js"></script>
+  <script src="token-help.js"></script>
+</body>
+</html>

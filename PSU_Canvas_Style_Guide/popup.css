@@ -2480,7 +2480,7 @@ main { padding: 18px 20px 20px; }
 
 .psu-header .cei-header-dropdown-button:hover,
 .psu-header .cei-header-dropdown-button[aria-expanded="true"] {
-  border-bottom-color: #60c8ff !important;
+  border-bottom-color: #96bee6 !important;
   background: none !important;
   color: var(--navy-ink) !important;
 }
@@ -2496,4 +2496,56 @@ main { padding: 18px 20px 20px; }
 .psu-header .services-caret,
 .psu-header .support-caret {
   display: none !important;
+}
+
+/* Header Connect button (v1.4.1): pill outline like the psu.edu "Connect"
+   link. Opens the Airtable connection screen used by My Stuff and Team
+   Stuff. Once a token and name are saved it becomes a green circle with
+   the first letter of the name in white (#1f7a3d with white = 5.4:1). */
+.psu-header .cei-connect-button {
+  flex: 0 0 auto;
+  min-height: 0;
+  margin: 0;
+  padding: .25rem 1rem;
+  border: 2px solid var(--navy-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--navy-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color .2s ease-out, color .2s ease-out, border-color .2s ease-out;
+}
+
+.psu-header .cei-connect-button:hover {
+  background: var(--navy-ink);
+  color: var(--navy);
+}
+
+.psu-header .cei-connect-button:focus-visible {
+  outline: 3px solid #60c8ff;
+  outline-offset: 2px;
+}
+
+.psu-header .cei-connect-button.is-connected {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: #1f7a3d;
+  border-radius: 50%;
+  background: #1f7a3d;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.psu-header .cei-connect-button.is-connected:hover {
+  border-color: #17602f;
+  background: #17602f;
+  color: #ffffff;
 }

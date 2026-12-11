@@ -432,32 +432,7 @@ body.ms-folder-page {
 
 .ms-share-toggle-row .ms-share-note { margin: 8px 0 0; }
 
-/* Team Stuff: collapsible token instructions in Connection settings. */
-.ts-token-help {
-  margin: 18px 0 0;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-}
-
-.ts-token-help summary {
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--psu-blue, #1e407c);
-  padding: 6px 0;
-}
-
-.ts-token-help summary:focus-visible {
-  outline: 3px solid rgba(47,129,211,.35);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.ts-token-help[open] summary {
-  border-bottom: 2px solid var(--psu-blue, #1e407c);
-  margin-bottom: 14px;
-}
-
+/* Token instructions (token-help.html). */
 .ts-help-callout {
   margin: 0 0 16px !important;
   padding: 12px 14px;
@@ -519,7 +494,6 @@ body.ms-folder-page {
 
 .ts-steps li p + p { margin-top: 6px !important; }
 
-.ts-token-help code,
 #teamStuffBaseId {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
@@ -527,3 +501,141 @@ body.ms-folder-page {
   padding: 1px 5px;
   border-radius: 4px;
 }
+
+/* Link that opens token-help.html in its own tab. Sits right under the
+   intro of the connection screen and on the connect prompts. */
+.ts-help-link-row { margin: 10px 0 16px; }
+
+.ts-help-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--psu-blue, #1e407c);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ts-help-link:hover { color: var(--psu-bright-blue, #2f81d3); }
+
+.ts-help-link:focus-visible {
+  outline: 3px solid rgba(47,129,211,.35);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ts-help-page code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: #f1f4f8;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Full-tab editor (editor.html) */
+.ms-editor-wrap {
+  max-width: 1400px;
+  margin: 24px auto;
+  padding: 0 24px;
+}
+
+.ms-editor-page h1 {
+  margin: 0 0 6px;
+  color: var(--psu-blue);
+  font-size: 26px;
+}
+
+.ms-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.ms-editor-html textarea.ms-code {
+  min-height: 52vh;
+  resize: vertical;
+}
+
+.ms-editor-preview {
+  position: sticky;
+  top: 16px;
+}
+
+.ms-editor-preview-label {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--psu-blue);
+}
+
+.ms-editor-preview .layout-preview-frame {
+  width: 100%;
+  height: 70vh;
+}
+
+@media (max-width: 900px) {
+  .ms-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .ms-editor-preview { position: static; }
+}
+
+.ms-failures {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: #a8201a;
+}
+
+.ms-failures[hidden] { display: none; }
+
+/* My Stuff notice for items still saved on this computer */
+.ms-local-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fdf5e6;
+  border: 1px solid #f2c75c;
+  color: #6b4e00;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ms-folder-status[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  .ms-editor-html textarea.ms-code { min-height: 28vh; }
+  .ms-editor-preview .layout-preview-frame { height: 40vh; }
+}
+
+.ms-local-notice {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #fdf5e6;
+  border-left: 4px solid #f2c75c;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ms-local-notice[hidden] { display: none; }
+.ms-local-notice p { margin: 0 0 10px; }
+
+.ts-status .ms-link-button + .ms-link-button { margin-left: 8px; }
+
+/* Name and token sit one after the other on the connection screen. */
+.ms-share-row + .ms-share-label { display: inline-block; margin-top: 14px; }
+
+/* Text-style button inside a sentence (Import and export fallback link). */
+.ms-link-button.ms-inline-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--psu-blue);
+  text-decoration: underline;
+}
+
+#myStuffToolsView .layout-options-card + .layout-options-card { margin-top: 12px; }
